@@ -1,6 +1,8 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "../../../custom-hooks/use-toast";
+import { URL as API_BASE_URL } from "../../../actions";
 
 // import PropertyBasics from "./propertyBasics";
 const PropertyBasics = lazy(() => import("./propertyBasics"));
@@ -15,6 +17,7 @@ import { addPropertyValidateSchema } from "../../../schemas/property";
 import { Button } from "../../ui/button";
 import {
   addPropertyApi,
+  saveDraftPropertyApi,
   uploadDocumentsApi,
   getMasterDataProperty,
 } from "../../../actions/property";
@@ -77,11 +80,18 @@ type BasicErrors = {
 
 const PropertyAddForm = () => {
   const { state } = useLocation();
-  const { property_details, property_owner, _id, is_complete } = state || {};
+  const { property_details, property_owner, _id, is_complete, status: initialStatus } = state || {};
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, token, loading } = useAuth();
-  // console.log(user?.role, "<--user role or PROPERTY_MANAGER")
+  const isDraftMode = !_id || initialStatus === "DRAFT";
+  const draftIdRef = useRef<string | undefined>(_id);
+  const submittedRef = useRef<boolean>(false);
+  const draftTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const latestPayloadRef = useRef<any>(null);
+  const hasMeaningfulDataRef = useRef<boolean>(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [isScanningImages, setIsScanningImages] = useState<boolean>(false);
 
   /* ----------------------- STATE ----------------------- */
 
@@ -205,24 +215,15 @@ const PropertyAddForm = () => {
       }));
       console.log("documents ::: ", documents);
 
-      if (
-        documents.images.length ||
-        documents.videos.length ||
-        documents.floor_plans.length
-      ) {
+      const newImages = (documents.images.filter((item) => item.data instanceof File) as ImagePayload[]) ?? [];
+      const newVideos = (documents.videos.filter((item) => item.data instanceof File) as ImagePayload[]) ?? [];
+      const newFloorPlans = (documents.floor_plans.filter((item) => item.data instanceof File) as ImagePayload[]) ?? [];
+
+      if (newImages.length || newVideos.length || newFloorPlans.length) {
         uploadDocumentsMutation.mutate({
-          images:
-            (documents.images.filter(
-              (item) => item.data instanceof File,
-            ) as ImagePayload[]) ?? [],
-          videos:
-            (documents.videos.filter(
-              (item) => item.data instanceof File,
-            ) as ImagePayload[]) ?? [],
-          floor_plans:
-            (documents.floor_plans.filter(
-              (item) => item.data instanceof File,
-            ) as ImagePayload[]) ?? [],
+          images: newImages,
+          videos: newVideos,
+          floor_plans: newFloorPlans,
           property_object_id: propertyId,
         });
       } else {
@@ -230,9 +231,201 @@ const PropertyAddForm = () => {
       }
     },
     onError: (err) => {
+      submittedRef.current = false;
       console.error("Property save failed:", err);
     },
   });
+
+  const getRetainedDocuments = () => ({
+    images: (documents.images || [])
+      .filter((item: any) => !(item.data instanceof File) && item.url)
+      .map((item: any) => ({ url: item.url, name: item.name, ...(item._id ? { _id: item._id } : {}) })),
+    videos: (documents.videos || [])
+      .filter((item: any) => !(item.data instanceof File) && item.url)
+      .map((item: any) => ({ url: item.url, name: item.name, ...(item._id ? { _id: item._id } : {}) })),
+    floor_plans: (documents.floor_plans || [])
+      .filter((item: any) => !(item.data instanceof File) && item.url)
+      .map((item: any) => ({ url: item.url, name: item.name, ...(item._id ? { _id: item._id } : {}) })),
+  });
+
+  const buildPropertyPayload = () => ({
+    ...property,
+    ...(draftIdRef.current
+      ? { property_object_id: draftIdRef.current, _id: draftIdRef.current }
+      : {}),
+    property_owner: ownerInfo,
+    property_details: {
+      basic: basicDetails,
+      rent_details: rentDetails,
+      features: propertyFeatures,
+      interior: interiorPayload,
+      outdoor: outdoorPayload,
+      // amenities_features: aminityDataState,
+      amenities_features: [],
+      additional_information: additionalInfo,
+      documents: getRetainedDocuments(),
+    },
+  });
+
+  const checkHasMeaningfulData = (payload: any) => {
+    const b = payload?.property_details?.basic || {};
+    const r = payload?.property_details?.rent_details || {};
+    const f = payload?.property_details?.features || {};
+    const add = payload?.property_details?.additional_information || {};
+    const intr = payload?.property_details?.interior || {};
+    const out = payload?.property_details?.outdoor || {};
+    const hasBasic = Boolean(
+      b.property_name?.trim() ||
+      b.property_type_id ||
+      b.subrup?.trim() ||
+      b.state?.trim() ||
+      b.pincode?.trim() ||
+      b.full_address?.trim()
+    );
+    const hasRent = Boolean(
+      Number(r.weekly_rent) > 0 ||
+      Number(r.rent_amount) > 0 ||
+      Number(r.monthly_rent) > 0
+    );
+    const hasFeatures = Boolean(
+      Number(f.bedrooms) > 0 ||
+      Number(f.bathrooms) > 0
+    );
+    const hasAdditional = Boolean(
+      add.description?.trim() ||
+      add.property_description?.trim() ||
+      add.summary?.trim()
+    );
+    const hasInterior = Object.values(intr).some((arr: any) => Array.isArray(arr) && arr.length > 0);
+    const hasOutdoor = Object.values(out).some((arr: any) => Array.isArray(arr) && arr.length > 0);
+    return hasBasic || hasRent || hasFeatures || hasAdditional || hasInterior || hasOutdoor;
+  };
+
+  const persistDraftKeepalive = (payload: any) => {
+    if (!isDraftMode || submittedRef.current || !hasMeaningfulDataRef.current) return;
+    const token =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token") ||
+      localStorage.getItem("@jwt");
+    const draftPayload = { ...payload, status: "DRAFT" };
+    fetch(`${API_BASE_URL}api/v1/property/save-draft`, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(draftPayload),
+    }).catch(() => {});
+  };
+
+  const saveDraftMutation = useMutation({
+    mutationFn: saveDraftPropertyApi,
+    onSuccess: (res) => {
+      const savedId = res?.data?._id;
+      if (savedId) {
+        draftIdRef.current = savedId;
+        latestPayloadRef.current = {
+          ...latestPayloadRef.current,
+          property_object_id: savedId,
+          _id: savedId,
+        };
+      }
+      setDraftSavedAt(new Date());
+    },
+    onError: (err) => {
+      console.error("Draft save failed:", err);
+    },
+  });
+
+  useEffect(() => {
+    if (!isDraftMode || submittedRef.current) return;
+    const payload = buildPropertyPayload();
+    latestPayloadRef.current = payload;
+    const meaningful = checkHasMeaningfulData(payload);
+    hasMeaningfulDataRef.current = meaningful;
+    if (!meaningful) return;
+
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+    }
+    draftTimerRef.current = setTimeout(() => {
+      if (!submittedRef.current && hasMeaningfulDataRef.current) {
+        saveDraftMutation.mutate({ ...latestPayloadRef.current, status: "DRAFT" });
+      }
+    }, 2500);
+
+    return () => {
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+    };
+  }, [
+    isDraftMode,
+    property,
+    ownerInfo,
+    basicDetails,
+    rentDetails,
+    propertyFeatures,
+    interiorPayload,
+    outdoorPayload,
+    additionalInfo,
+    documents,
+  ]);
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+      persistDraftKeepalive(latestPayloadRef.current);
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+      persistDraftKeepalive(latestPayloadRef.current);
+    };
+  }, [isDraftMode]);
+
+  const handleSaveDraft = async () => {
+    const payload = buildPropertyPayload();
+    if (!checkHasMeaningfulData(payload)) {
+      toast({
+        title: "Empty Draft",
+        description: "Please enter at least one property detail before saving as draft.",
+        variant: "error",
+      });
+      return;
+    }
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+    }
+    try {
+      const res = await saveDraftPropertyApi({ ...payload, status: "DRAFT" });
+      const savedId = res?.data?._id;
+      if (savedId) {
+        draftIdRef.current = savedId;
+      }
+      submittedRef.current = true;
+      setDraftSavedAt(new Date());
+      toast({
+        title: "Draft Saved",
+        description: "Property saved as draft.",
+        variant: "success",
+      });
+      navigate("/my-properties");
+    } catch (err) {
+      console.error("Manual draft save failed:", err);
+      toast({
+        title: "Save Failed",
+        description: "Failed to save draft.",
+        variant: "error",
+      });
+    }
+  };
 
   /* ----------------------- SUBMIT ----------------------- */
   const setErrorMessage = (zodErrors: any) => {
@@ -259,27 +452,20 @@ const PropertyAddForm = () => {
   };
 
   const handleSubmit = () => {
-    const getPropertyPayload = () => ({
-      ...property,
-      property_owner: ownerInfo,
-      property_details: {
-        basic: basicDetails,
-        rent_details: rentDetails,
-        features: propertyFeatures,
-        interior: interiorPayload,
-        outdoor: outdoorPayload,
-        // amenities_features: aminityDataState,
-        amenities_features: [],
-        additional_information: additionalInfo,
-      },
-    });
-    const payload = getPropertyPayload();
+    const payload = {
+      ...buildPropertyPayload(),
+      status: property_details?.status === "APPROVED" ? "APPROVED" : "SUBMITTED",
+    };
     console.log(payload, "<----Payload");
     const validation = addPropertyValidateSchema.safeParse(payload);
     // console.log(validation?.error?.issues, "<---validate ");
     if (!validation.success) {
       setErrorMessage(validation.error.issues);
     } else {
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+      }
+      submittedRef.current = true;
       setBasicErrors({});
       savePropertyMutation.mutate(payload);
     }
@@ -384,6 +570,7 @@ const PropertyAddForm = () => {
             <PropertyDocument
               documents={documents}
               setDocuments={setDocuments}
+              onScanningChange={setIsScanningImages}
             />
           );
 
@@ -416,12 +603,25 @@ const PropertyAddForm = () => {
   );
 
   const isSaving =
-    savePropertyMutation.isPending || uploadDocumentsMutation.isPending;
+    savePropertyMutation.isPending ||
+    uploadDocumentsMutation.isPending ||
+    isScanningImages;
 
   /* ----------------------- UI ----------------------- */
 
   return (
     <div className="flex flex-col gap-6 my-5">
+      {property_details?.status === "REJECTED" && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div className="font-semibold">This property was rejected by Admin</div>
+          {property_details?.rejection_reason && (
+            <div className="mt-1">Reason: {property_details.rejection_reason}</div>
+          )}
+          <div className="mt-1 text-xs text-rose-700">
+            Please update the property details below and save to resubmit it for admin review.
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-6">
         {propertyBasicTab.filter((tab) => {
           if (tab.id === "8") {
@@ -442,7 +642,21 @@ const PropertyAddForm = () => {
           ))}
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {isDraftMode && draftSavedAt && (
+          <span className="text-xs text-gray-500 mr-auto">
+            Draft saved at {draftSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </span>
+        )}
+        {isDraftMode && (
+          <Button
+            variant="outline"
+            disabled={isSaving || saveDraftMutation.isPending}
+            onClick={handleSaveDraft}
+          >
+            {saveDraftMutation.isPending ? "Saving Draft..." : "Save as Draft"}
+          </Button>
+        )}
         <Button variant="secondary" disabled={isSaving} onClick={handleSubmit}>
           {isSaving ?
             `Saving & ${property_details ? "editing" : "Adding"}...` :

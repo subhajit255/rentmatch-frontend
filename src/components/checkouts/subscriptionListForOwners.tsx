@@ -7,7 +7,7 @@ import {
     getSubscriptionPlanListForOwnersApi,
 } from "../../actions/subscriptions";
 import { useAuth } from "../../context/AuthContext";
-import { Check, AlertTriangle, X, Receipt, Calendar } from "lucide-react";
+import { Check, AlertTriangle, X, Receipt, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../ui/button";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "../../custom-hooks/use-toast";
@@ -58,10 +58,16 @@ const features = [
 
 const getStatusBadge = (rawStatus?: string) => {
     const status = String(rawStatus || "").toUpperCase();
+    if (status === "ACTIVE") {
+        return {
+            label: "Active",
+            className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+        };
+    }
     if (status === "SUCCESS" || status === "PAID" || status === "APPROVED") {
         return {
-            label: "Active / Paid",
-            className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+            label: "Paid",
+            className: "bg-blue-50 text-blue-700 border border-blue-200",
         };
     }
     if (status === "CANCELLED" || status === "CANCEL") {
@@ -93,11 +99,14 @@ const formatHistoryDate = (val?: string) => {
     });
 };
 
+const HISTORY_LIMIT = 10;
+
 const SubscriptionListForOwners = () => {
     const { user, token, updateUser, refreshUser } = useAuth();
     const queryClient = useQueryClient();
     const [params] = useState<{ search?: string }>({});
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
+    const [historyPage, setHistoryPage] = useState(1);
 
     const roleType =
         user?.role === "LANDLORD" || localStorage.getItem("signup_role") === "LANDLORD"
@@ -114,8 +123,8 @@ const SubscriptionListForOwners = () => {
     const isAuthenticated = Boolean(token || localStorage.getItem("auth_token"));
 
     const { data: historyData, isLoading: historyLoading } = useQuery({
-        queryKey: ['subscription-history', user?._id || user?.id],
-        queryFn: getMemberSubscriptionHistoryApi,
+        queryKey: ['subscription-history', user?._id || user?.id, historyPage],
+        queryFn: () => getMemberSubscriptionHistoryApi(historyPage, HISTORY_LIMIT),
         enabled: isAuthenticated,
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
@@ -150,6 +159,12 @@ const SubscriptionListForOwners = () => {
 
     const plans = data?.result ?? [];
     const historyList: any[] = historyData?.result?.history ?? [];
+    const historyPagination = historyData?.result?.pagination ?? {
+        totalItems: historyList.length,
+        totalPages: 1,
+        currentPage: historyPage,
+        limit: HISTORY_LIMIT,
+    };
 
     return (
         <div className="w-full max-w-5xl mx-auto py-8 sm:py-12 px-4 sm:px-0">
@@ -269,58 +284,118 @@ const SubscriptionListForOwners = () => {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                        <th className="py-3 pr-4">Plan</th>
-                                        <th className="py-3 px-4">Billing Cycle</th>
-                                        <th className="py-3 px-4">Amount</th>
-                                        <th className="py-3 px-4">Date</th>
-                                        <th className="py-3 px-4">Transaction ID</th>
-                                        <th className="py-3 pl-4 text-right">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 text-sm">
-                                    {historyList.map((item: any, idx: number) => {
-                                        const badge = getStatusBadge(
-                                            item?.transaction_status || item?.payment_status
-                                        );
-                                        return (
-                                            <tr key={item?._id || idx} className="hover:bg-slate-50/60 transition-colors">
-                                                <td className="py-3.5 pr-4 font-semibold text-slate-900">
-                                                    {item?.plan_name || "Subscription Plan"}
-                                                </td>
-                                                <td className="py-3.5 px-4 text-xs font-medium text-slate-600 capitalize">
-                                                    {String(item?.cycles || "Monthly").toLowerCase()}
-                                                </td>
-                                                <td className="py-3.5 px-4 font-bold text-slate-900">
-                                                    ${Number(item?.amount || 0).toLocaleString()}
-                                                </td>
-                                                <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
-                                                    <span className="inline-flex items-center gap-1.5">
-                                                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                        {formatHistoryDate(item?.date)}
-                                                    </span>
-                                                </td>
-                                                <td className="py-3.5 px-4 text-xs text-slate-500 font-mono">
-                                                    {item?.payment_intent_id
-                                                        ? `${String(item.payment_intent_id).slice(0, 18)}...`
-                                                        : "—"}
-                                                </td>
-                                                <td className="py-3.5 pl-4 text-right">
-                                                    <span
-                                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${badge.className}`}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                        <>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                            <th className="py-3 pr-4">Plan</th>
+                                            <th className="py-3 px-4">Billing Cycle</th>
+                                            <th className="py-3 px-4">Amount</th>
+                                            <th className="py-3 px-4">Start Date</th>
+                                            <th className="py-3 px-4">End Date</th>
+                                            <th className="py-3 px-4">Transaction ID</th>
+                                            <th className="py-3 pl-4 text-right">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 text-sm">
+                                        {historyList.map((item: any, idx: number) => {
+                                            const badge = getStatusBadge(
+                                                item?.transaction_status || item?.payment_status
+                                            );
+                                            return (
+                                                <tr key={item?._id || idx} className="hover:bg-slate-50/60 transition-colors">
+                                                    <td className="py-3.5 pr-4 font-semibold text-slate-900 whitespace-nowrap">
+                                                        {item?.plan_name || "Subscription Plan"}
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-xs font-medium text-slate-600 capitalize whitespace-nowrap">
+                                                        {String(item?.cycles || "Monthly").toLowerCase().replace(/_/g, " ")}
+                                                    </td>
+                                                    <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
+                                                        ${Number(item?.amount || 0).toLocaleString()}
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                                        <span className="inline-flex items-center gap-1.5">
+                                                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                                            {formatHistoryDate(item?.start_date || item?.date)}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                                                        <span className="inline-flex items-center gap-1.5">
+                                                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                                            {formatHistoryDate(item?.end_date)}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-xs text-slate-500 font-mono whitespace-nowrap">
+                                                        {item?.payment_intent_id
+                                                            ? `${String(item.payment_intent_id).slice(0, 18)}...`
+                                                            : "—"}
+                                                    </td>
+                                                    <td className="py-3.5 pl-4 text-right whitespace-nowrap">
+                                                        <span
+                                                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${badge.className}`}
+                                                        >
+                                                            {badge.label}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Pagination Controls (10 per page) */}
+                            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <p className="text-xs text-slate-500">
+                                    Showing{" "}
+                                    <span className="font-semibold text-slate-700">
+                                        {(historyPage - 1) * HISTORY_LIMIT + 1}
+                                    </span>{" "}
+                                    to{" "}
+                                    <span className="font-semibold text-slate-700">
+                                        {Math.min(historyPage * HISTORY_LIMIT, historyPagination.totalItems)}
+                                    </span>{" "}
+                                    of{" "}
+                                    <span className="font-semibold text-slate-700">
+                                        {historyPagination.totalItems}
+                                    </span>{" "}
+                                    subscriptions
+                                </p>
+
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={historyPage <= 1}
+                                        onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                                        className="rounded-full h-8 px-3 text-xs gap-1"
+                                    >
+                                        <ChevronLeft className="w-3.5 h-3.5" />
+                                        Previous
+                                    </Button>
+                                    <span className="text-xs font-medium text-slate-600 px-2">
+                                        Page {historyPage} of {historyPagination.totalPages || 1}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={historyPage >= (historyPagination.totalPages || 1)}
+                                        onClick={() =>
+                                            setHistoryPage((p) =>
+                                                Math.min(historyPagination.totalPages || 1, p + 1)
+                                            )
+                                        }
+                                        className="rounded-full h-8 px-3 text-xs gap-1"
+                                    >
+                                        Next
+                                        <ChevronRight className="w-3.5 h-3.5" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </>
                     )}
                 </div>
             )}

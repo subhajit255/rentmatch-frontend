@@ -8,14 +8,19 @@ import {
   Film,
   Image as ImageIcon,
   CheckCircle2,
+  ShieldAlert,
+  Loader2,
 } from "lucide-react";
 import { cn } from "../../../lib/utils";
+import { scanPropertyImagesApi } from "../../../actions/property";
+import { toast } from "../../../custom-hooks/use-toast";
 
 /* ----------------------- PROPS ----------------------- */
 
 type PropertyDocumentProps = {
   documents: DocumentsPayload;
   setDocuments: React.Dispatch<React.SetStateAction<DocumentsPayload>>;
+  onScanningChange?: (isScanning: boolean) => void;
 };
 
 /* ----------------------- COMPONENT ----------------------- */
@@ -23,24 +28,80 @@ type PropertyDocumentProps = {
 const PropertyDocument: React.FC<PropertyDocumentProps> = ({
   documents,
   setDocuments,
+  onScanningChange,
 }) => {
+  const [scanProgress, setScanProgress] = useState<{
+    current: number;
+    total: number;
+    fileName: string;
+  } | null>(null);
+  const [rejectedImages, setRejectedImages] = useState<
+    Array<{ name: string; reason: string }>
+  >([]);
+
   /* ----------------------- ADD FILES ----------------------- */
-  const handleAddFiles = (files: File[], type: keyof DocumentsPayload) => {
+  const handleAddFiles = async (files: File[], type: keyof DocumentsPayload) => {
     if (!files.length) return;
 
-    const newFiles: DocItem[] = files
-      .filter((file) => file instanceof File && file.size > 0)
-      .map((file) => ({
+    const validFiles = files.filter((file) => file instanceof File && file.size > 0);
+    if (!validFiles.length) return;
+
+    if (type !== "images") {
+      const newFiles: DocItem[] = validFiles.map((file) => ({
         data: file,
         name: file.name,
       }));
+      setDocuments((prev) => ({
+        ...prev,
+        [type]: [...(prev[type] || []), ...newFiles],
+      }));
+      return;
+    }
 
-    if (!newFiles.length) return;
+    // Scan images one by one before adding to property state
+    onScanningChange?.(true);
+    setRejectedImages([]);
 
-    setDocuments((prev) => ({
-      ...prev,
-      [type]: [...(prev[type] || []), ...newFiles],
-    }));
+    for (let i = 0; i < validFiles.length; i++) {
+      const file = validFiles[i];
+      setScanProgress({
+        current: i + 1,
+        total: validFiles.length,
+        fileName: file.name,
+      });
+
+      try {
+        const res = await scanPropertyImagesApi([file]);
+        const result = res?.results?.[0];
+
+        if (result?.safe) {
+          setDocuments((prev) => ({
+            ...prev,
+            images: [...(prev.images || []), { data: file, name: file.name }],
+          }));
+        } else {
+          const reason = result?.reason || "Malicious or invalid image content detected";
+          setRejectedImages((prev) => [...prev, { name: file.name, reason }]);
+          toast({
+            title: "Image Rejected",
+            description: `${file.name}: ${reason}`,
+            variant: "error",
+          });
+        }
+      } catch (err: any) {
+        const reason =
+          err?.response?.data?.message || "Image failed security verification";
+        setRejectedImages((prev) => [...prev, { name: file.name, reason }]);
+        toast({
+          title: "Image Rejected",
+          description: `${file.name}: ${reason}`,
+          variant: "error",
+        });
+      }
+    }
+
+    setScanProgress(null);
+    onScanningChange?.(false);
   };
 
   /* ----------------------- REMOVE FILE ----------------------- */
@@ -69,6 +130,39 @@ const PropertyDocument: React.FC<PropertyDocumentProps> = ({
           icon={<UploadCloud className="w-6 h-6 text-blue-600" />}
           onFilesSelected={(files) => handleAddFiles(files, "images")}
         />
+
+        {scanProgress && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-800">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-600" />
+            <span>
+              Scanning image {scanProgress.current} of {scanProgress.total}:{" "}
+              <span className="font-semibold">{scanProgress.fileName}</span>...
+            </span>
+          </div>
+        )}
+
+        {rejectedImages.length > 0 && (
+          <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 space-y-1">
+            <div className="flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                Rejected Unsafe / Invalid Images
+              </span>
+              <button
+                type="button"
+                onClick={() => setRejectedImages([])}
+                className="text-rose-500 hover:text-rose-700 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {rejectedImages.map((item, idx) => (
+              <div key={idx}>
+                <span className="font-medium">{item.name}:</span> {item.reason}
+              </div>
+            ))}
+          </div>
+        )}
 
         {documents.images.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 mt-4">

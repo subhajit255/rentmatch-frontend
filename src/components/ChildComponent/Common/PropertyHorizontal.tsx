@@ -101,7 +101,7 @@ const PropertyHorizontal: React.FC<PropertyHorizontalProps> = ({
                 {property.property_details?.basic?.property_type_id?.name}
               </Badge>
             )}
-            {property.property_details?.basic?.is_available_for_rent && (
+            {property.status === "APPROVED" && (
               <Badge className="bg-white text-[#15803D] hover:bg-white rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap border-0 shadow-sm h-auto">
                 For Rent
               </Badge>

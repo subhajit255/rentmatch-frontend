@@ -88,7 +88,7 @@ function modifyProperty(rawData: any) {
           beds: parseInt(features?.no_of_bedrooms || "0"),
           baths: parseInt(features?.no_of_bathrooms || "0"),
           featured: item.is_cms_featured,
-          forRent: basic?.is_available_for_rent,
+          forRent: item.status === "APPROVED",
           postedDate: item.createdAt
             ? new Date(item.createdAt).toLocaleDateString("en-GB", {
                 day: "2-digit",
@@ -108,7 +108,7 @@ const properties: Property[] = [
     title: "Luxury Manhattan Apartment",
     description:
       "Modern 2BR apartment in the heart of Manhattan with stunning city views",
-    price: `$${priceFormat("4,500")}/month`,
+    price: `$${priceFormat("4,500")}/week`,
     bedrooms: 2,
     bathrooms: 2,
     area: "1,200 sq ft",
@@ -125,7 +125,7 @@ const properties: Property[] = [
     position: [22.591338, 88.473575], // Example position
     title: "Victorian House in London",
     description: "Beautiful Victorian house in Central London with garden",
-    price: `£${priceFormat("3,200")}/month`,
+    price: `£${priceFormat("3,200")}/week`,
     bedrooms: 3,
     bathrooms: 2,
     area: "1,500 sq ft",
@@ -332,7 +332,7 @@ export default GoogleMapComponent;
 //     title: "Luxury Manhattan Apartment",
 //     description:
 //       "Modern 2BR apartment in the heart of Manhattan with stunning city views",
-//     price: `$${priceFormat("4,500")}/month`,
+//     price: `$${priceFormat("4,500")}/week`,
 //     bedrooms: 2,
 //     bathrooms: 2,
 //     area: "1,200 sq ft",
@@ -349,7 +349,7 @@ export default GoogleMapComponent;
 //     position: [22.591338, 88.473575], // Example position
 //     title: "Victorian House in London",
 //     description: "Beautiful Victorian house in Central London with garden",
-//     price: `£${priceFormat("3,200")}/month`,
+//     price: `£${priceFormat("3,200")}/week`,
 //     bedrooms: 3,
 //     bathrooms: 2,
 //     area: "1,500 sq ft",

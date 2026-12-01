@@ -424,14 +424,11 @@ const ExploreProperties = () => {
                   {list && list.length > 0 ? (
                     list
                       .filter(
-                        (p: any) =>
-                          p.property_details?.basic?.is_available_for_rent ===
-                          true,
+                        (p: any) => p.status === "APPROVED",
                       )
                       .map(
                         (property: any) =>
-                          property.property_details?.basic
-                            ?.is_available_for_rent === true && (
+                          property.status === "APPROVED" && (
                             <div key={property._id}>
                               <PropertyHorizontal
                                 id={property?._id}
@@ -475,14 +472,11 @@ const ExploreProperties = () => {
                     {list && list.length > 0 ? (
                       list
                         .filter(
-                          (p: any) =>
-                            p.property_details?.basic?.is_available_for_rent ===
-                            true,
+                          (p: any) => p.status === "APPROVED",
                         )
                         .map(
                           (property: any, index: number) =>
-                            property.property_details?.basic
-                              ?.is_available_for_rent === true && (
+                            property.status === "APPROVED" && (
                               <div
                                 key={property._id}
                                 className="px-2 col-span-1 mb-5"

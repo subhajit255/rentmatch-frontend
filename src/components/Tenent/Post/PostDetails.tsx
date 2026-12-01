@@ -370,7 +370,7 @@ const PostDetails: React.FC = () => {
                                 </div>
                                 <div className="grid grid-cols-3">
                                     {list.map((property: any, index: number) => (
-                                        property.property_details?.basic?.is_available_for_rent === true && (
+                                        property.status === "APPROVED" && (
                                             <div
                                                 key={property._id}
                                                 className="px-2 col-span-1 mb-5"

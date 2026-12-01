@@ -346,13 +346,13 @@ export const adminSidebar = [
             ],
             id: 2
         },
-        // {
-        //     title: 'Approval Requests',
-        //     icon: 'Approvals',
-        //     to: '/approval-requests',
-        //     children: null,
-        //     id: 3
-        // },
+        {
+            title: 'Property Approvals',
+            icon: 'Approvals',
+            to: '/property-approvals',
+            children: null,
+            id: 3
+        },
         // {
         //     title: 'Reports',
         //     icon: 'Reports',
@@ -438,6 +438,13 @@ export const adminSidebar = [
             to: '/connect-us-admin',
             children: null,
             id: 10
+        },
+        {
+            title: 'User Reports',
+            icon: 'Reports',
+            to: '/user-reports',
+            children: null,
+            id: 11
         },
     ]
 ];

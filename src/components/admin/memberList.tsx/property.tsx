@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useSheet } from '../../../context/sheetProvider';
-import { Sparkles, TrendingUp } from 'lucide-react';
+import { Sparkles, TrendingUp, CheckCircle2, XCircle, X } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '../../ui/button';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../../custom-hooks/use-toast';
 import { useModal } from '../../../context/modalProvider';
 import { upgradeFeturedData } from '../../../actions/common';
+import { adminVerifyPropertyApi } from '../../../actions/property';
 
 // Minimal clean property listing component
 const PropertiesFromOwner = ({
@@ -54,6 +56,32 @@ const PropertiesFromOwner = ({
         },
     });
 
+    const [rejectTarget, setRejectTarget] = useState<any | null>(null);
+    const [rejectionReason, setRejectionReason] = useState('');
+
+    const { mutate: verifyProperty, isPending: isVerifying } = useMutation({
+        mutationFn: ({ propertyId, status, rejection_reason }: { propertyId: string; status: "APPROVED" | "REJECTED" | "SUBMITTED"; rejection_reason?: string }) =>
+            adminVerifyPropertyApi(propertyId, status, rejection_reason),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: ['member-property-details'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-property-approvals'] });
+            setRejectTarget(null);
+            setRejectionReason('');
+            toast({
+                title: `Property Updated`,
+                description: res?.message || `Property status updated.`,
+                variant: "success",
+            });
+        },
+        onError: () => {
+            toast({
+                title: `Update Failed`,
+                description: `Could not update property status. Please try again.`,
+                variant: "error",
+            });
+        },
+    });
+
     const isFeatureChange = (id: string) => {
         openModal("remove")
         setParameters({
@@ -87,7 +115,7 @@ const PropertiesFromOwner = ({
                     const price = rent.weekly_rent_price
                         ? `$${rent.weekly_rent_price}/week`
                         : rent.monthly_rent_price
-                            ? `$${rent.monthly_rent_price}/month`
+                            ? `$${rent.monthly_rent_price}/week`
                             : 'Price on request';
 
                     const postedDate = property.createdAt
@@ -119,9 +147,21 @@ const PropertiesFromOwner = ({
                                             'https://images.unsplash.com/photo-1560518883-2e5c3868c2a0?w=800&auto=format&fit=crop';
                                     }}
                                 />
-                                {/* Optional badge */}
-                                <div className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-2 py-1 rounded">
-                                    For Rent
+                                {/* Status badge */}
+                                <div
+                                    className={`absolute top-3 left-3 text-white text-xs font-semibold px-2.5 py-1 rounded-full ${
+                                        property.status === 'APPROVED'
+                                            ? 'bg-emerald-600'
+                                            : property.status === 'REJECTED'
+                                                ? 'bg-rose-600'
+                                                : 'bg-blue-600'
+                                    }`}
+                                >
+                                    {property.status === 'APPROVED'
+                                        ? 'Approved'
+                                        : property.status === 'REJECTED'
+                                            ? 'Rejected'
+                                            : 'Submitted'}
                                 </div>
                             </div>
 
@@ -137,8 +177,8 @@ const PropertiesFromOwner = ({
                                     </div>
                                 </div>
 
-                                {/* View Details Button */}
-                                <div className='flex gap-3'>
+                                {/* View Details & Verification Actions */}
+                                <div className='flex gap-2 mb-2'>
                                     <Button
                                         onClick={() => isFeatureChange(property?._id)}
                                         className='right-3 top-1 rounded-full w-10 h-9 p-0 cursor-pointer flex items-center jistify-center hover:bg-primary/20'
@@ -155,16 +195,112 @@ const PropertiesFromOwner = ({
                                             });
                                             openSheet("propertyDetails");
                                         }}
-                                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition-colors"
+                                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg transition-colors text-sm"
                                     >
                                         View Details
                                     </button>
+                                </div>
+                                <div className="flex gap-2">
+                                    {property.status !== 'REJECTED' && (
+                                        <button
+                                            disabled={isVerifying}
+                                            onClick={() => {
+                                                setRejectTarget(property);
+                                                setRejectionReason('');
+                                            }}
+                                            className="flex-1 flex items-center justify-center gap-1 border border-rose-300 text-rose-700 hover:bg-rose-50 font-medium py-1.5 rounded-lg text-xs transition-colors cursor-pointer"
+                                        >
+                                            <XCircle size={14} />
+                                            Reject
+                                        </button>
+                                    )}
+                                    {property.status !== 'APPROVED' && (
+                                        <button
+                                            disabled={isVerifying}
+                                            onClick={() => verifyProperty({ propertyId: property._id, status: 'APPROVED' })}
+                                            className="flex-1 flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-1.5 rounded-lg text-xs transition-colors cursor-pointer"
+                                        >
+                                            <CheckCircle2 size={14} />
+                                            Accept
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     );
                 })}
             </div>
+
+            <Dialog.Root
+                open={Boolean(rejectTarget)}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRejectTarget(null);
+                        setRejectionReason('');
+                    }
+                }}
+            >
+                <Dialog.Portal>
+                    <Dialog.Overlay className="fixed inset-0 bg-black/40 z-50" />
+                    <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <Dialog.Title className="text-lg font-semibold text-slate-900">
+                                Reject Property
+                            </Dialog.Title>
+                            <Dialog.Close asChild>
+                                <button type="button" className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </Dialog.Close>
+                        </div>
+                        <p className="text-sm text-slate-600">
+                            Provide a reason for rejecting this property so the landlord can update and resubmit it.
+                        </p>
+                        <textarea
+                            rows={4}
+                            value={rejectionReason}
+                            onChange={(e) => setRejectionReason(e.target.value)}
+                            placeholder="Enter rejection reason..."
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                        <div className="flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setRejectTarget(null);
+                                    setRejectionReason('');
+                                }}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isVerifying}
+                                className="bg-rose-600 hover:bg-rose-700 text-white"
+                                onClick={() => {
+                                    const reason = rejectionReason.trim();
+                                    if (!reason) {
+                                        toast({
+                                            title: 'Reason Required',
+                                            description: 'Please provide a rejection reason.',
+                                            variant: 'error',
+                                        });
+                                        return;
+                                    }
+                                    verifyProperty({
+                                        propertyId: rejectTarget._id,
+                                        status: 'REJECTED',
+                                        rejection_reason: reason,
+                                    });
+                                }}
+                            >
+                                {isVerifying ? 'Rejecting...' : 'Confirm Reject'}
+                            </Button>
+                        </div>
+                    </Dialog.Content>
+                </Dialog.Portal>
+            </Dialog.Root>
 
             {/* Pagination */}
             {/* {propertyTotalpage > 1 && (

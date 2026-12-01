@@ -51,7 +51,7 @@ const AttachedPropertyCard: React.FC<PropertyProps> = ({
                             </span>
                         </div>
                         <span className="font-bold text-blue-600 text-[15px]">
-                            ${property.property_details?.rent_details?.weekly_rent_price ? Number(property.property_details?.rent_details?.weekly_rent_price) * 4 : 0}.00 / month
+                            ${property.property_details?.rent_details?.weekly_rent_price ? Number(property.property_details?.rent_details?.weekly_rent_price).toLocaleString() : 0} /week
                         </span>
                     </div>
                     <hr className="bg-sidebar-ring" />

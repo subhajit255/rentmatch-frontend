@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Icon from "../icons/icon";
 import { getChatContent, sendMessage } from "../../actions/chatApis";
+import { submitUserReportApi } from "../../actions/userManagement";
 import PropertyHorizontal from "../ChildComponent/Common/PropertyHorizontal";
 import { ArrowLeft, MoreVertical, VolumeX, Ban, Flag, X } from "lucide-react";
 import { toast } from "../../custom-hooks/use-toast";
@@ -120,14 +121,41 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
     setReportModalOpen(true);
   };
 
+  const { mutate: submitReport, isPending: isSubmittingReport } = useMutation({
+    mutationFn: submitUserReportApi,
+    onSuccess: () => {
+      setReportModalOpen(false);
+      setReportDetails("");
+      setReportReason("scam");
+      toast({
+        title: "Report Submitted",
+        description: `Thank you. Your report against ${targetName} has been sent to our admin team for review.`,
+        variant: "success",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Report Failed",
+        description: err?.response?.data?.message || "Could not submit report. Please try again.",
+        variant: "error",
+      });
+    },
+  });
+
   const handleSubmitReport = (e: React.FormEvent) => {
     e.preventDefault();
-    setReportModalOpen(false);
-    setReportDetails("");
-    toast({
-      title: "Report Submitted",
-      description: `Thank you. Our moderation team will review this chat with ${targetName}.`,
-      variant: "success",
+    if (!otherUserId) {
+      toast({
+        title: "Error",
+        description: "Unable to identify the user to report.",
+        variant: "error",
+      });
+      return;
+    }
+    submitReport({
+      reported_user_id: otherUserId,
+      reason: reportReason,
+      details: reportDetails,
     });
   };
   const shouldFetch = !!otherUserId;
@@ -736,9 +764,10 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors shadow-xs cursor-pointer"
+                  disabled={isSubmittingReport}
+                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  Submit Report
+                  {isSubmittingReport ? "Submitting..." : "Submit Report"}
                 </button>
               </div>
             </form>

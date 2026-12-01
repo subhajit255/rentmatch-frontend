@@ -62,6 +62,8 @@ import RoleForm from "./admin/rolePermission/rolepermissionForm";
 import AdminSupportPanel from "./HelpCenter/feedbackSupport";
 import ConnectusList from "./HelpCenter/connectusList";
 import FeedbackListAdmin from "./feedback-admin-tenent/feedbackListAdmin";
+import UserReports from "./admin/UserReports";
+import PropertyApprovals from "./admin/PropertyApprovals";
 import HowItWorks from "./ContentMangementSystem/screens/Landing/HowItWorks";
 import Advice from "./ContentMangementSystem/screens/Landing/Advice";
 const FeaturedProperty = React.lazy(() => import("./featuredProperty/featuredProperty"));
@@ -163,6 +165,14 @@ const App: React.FC = () => {
           <Route
             path="/connect-us-admin"
             element={<ConnectusList />}
+          />
+          <Route
+            path="/user-reports"
+            element={<UserReports />}
+          />
+          <Route
+            path="/property-approvals"
+            element={<PropertyApprovals />}
           />
           <Route
             path="/role-permission/edit/:id"

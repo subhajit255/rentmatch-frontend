@@ -39,6 +39,42 @@ const MyProperty: React.FC<PostProps> = ({
   const { openSheet, setParameters: setDrawerParameters } = useSheet();
 
   const { _id, property_details } = property || {};
+  const propertyStatus = (property?.status || "SUBMITTED") as
+    | "SUBMITTED"
+    | "APPROVED"
+    | "REJECTED"
+    | "IN_PROGRESS"
+    | "DRAFT";
+  const isDraft = propertyStatus === "DRAFT";
+  const isRejected = propertyStatus === "REJECTED";
+  const isApproved = propertyStatus === "APPROVED";
+
+  const statusConfig: Record<
+    "SUBMITTED" | "APPROVED" | "REJECTED" | "IN_PROGRESS" | "DRAFT",
+    { label: string; className: string }
+  > = {
+    APPROVED: {
+      label: "Approved",
+      className: "bg-emerald-50 text-emerald-700",
+    },
+    REJECTED: {
+      label: "Rejected",
+      className: "bg-rose-50 text-rose-700",
+    },
+    SUBMITTED: {
+      label: "Submitted",
+      className: "bg-blue-50 text-blue-700",
+    },
+    IN_PROGRESS: {
+      label: "In Progress",
+      className: "bg-amber-50 text-amber-700",
+    },
+    DRAFT: {
+      label: "Draft",
+      className: "bg-slate-100 text-slate-600",
+    },
+  };
+  const currentStatusMeta = statusConfig[propertyStatus] || statusConfig.SUBMITTED;
   const {
     basic,
     rent_details,
@@ -179,8 +215,25 @@ const MyProperty: React.FC<PostProps> = ({
                 title={basic?.full_address || ""}
                 className="text-xs text-slate-500 font-normal truncate"
               >
-                {stringLengthFormat(basic?.full_address, 55)}
+                {basic?.full_address ? stringLengthFormat(basic?.full_address, 55) : "Address not added yet"}
               </span>
+            </div>
+
+            {/* Lifecycle Status */}
+            <div className="mt-1 space-y-1">
+              <span
+                className={`inline-block w-full max-w-[240px] px-2.5 py-0.5 rounded-md text-xs font-medium ${currentStatusMeta.className}`}
+              >
+                {currentStatusMeta.label}
+              </span>
+              {isRejected && property?.rejection_reason && (
+                <p
+                  className="text-xs text-rose-600 max-w-[320px] line-clamp-2"
+                  title={property.rejection_reason}
+                >
+                  Reason: {property.rejection_reason}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -193,41 +246,58 @@ const MyProperty: React.FC<PostProps> = ({
               Rent :
             </span>
             <span className="text-base font-bold text-blue-600">
-              ${monthlyRent}
+              ${weeklyRent.toLocaleString()}
             </span>
             <span className="text-xs font-normal text-slate-400 ml-1">
-              /month
+              /week
             </span>
           </div>
 
           {/* Toggle & View Details */}
           <div className="flex flex-col items-end gap-1.5">
-            <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-2 ${!isApproved ? "opacity-50 pointer-events-none" : ""}`}>
               <span className="text-xs font-medium text-slate-700">
                 Available for Rent?
               </span>
               <ToggleButton
                 onToggle={() => {
-                  if (!isRentalAvailabilityPending) rentalAvailability(id);
+                  if (isApproved && !isRentalAvailabilityPending) rentalAvailability(id);
                 }}
-                isToggled={basic?.is_available_for_rent || false}
+                isToggled={isApproved ? basic?.is_available_for_rent || false : false}
               />
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-full border-slate-300 hover:border-blue-600 hover:text-blue-600 text-slate-700 font-semibold text-xs px-4 py-1 h-7.5 bg-white shadow-2xs transition-colors cursor-pointer"
-              onClick={() => {
-                setDrawerParameters({
-                  id: id,
-                  property: property,
-                });
-                openSheet("propertyDetails");
-              }}
-            >
-              View Details
-            </Button>
+            {isDraft || isRejected ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className={`rounded-full font-semibold text-xs px-4 py-1 h-7.5 bg-white shadow-2xs transition-colors cursor-pointer ${
+                  isRejected
+                    ? "border-rose-300 text-rose-700 hover:border-rose-500 hover:bg-rose-50"
+                    : "border-slate-300 hover:border-blue-600 hover:text-blue-600 text-slate-700"
+                }`}
+                onClick={() => {
+                  navigate("/property/edit", { state: property });
+                }}
+              >
+                {isRejected ? "Update & Resubmit" : "Continue Editing"}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full border-slate-300 hover:border-blue-600 hover:text-blue-600 text-slate-700 font-semibold text-xs px-4 py-1 h-7.5 bg-white shadow-2xs transition-colors cursor-pointer"
+                onClick={() => {
+                  setDrawerParameters({
+                    id: id,
+                    property: property,
+                  });
+                  openSheet("propertyDetails");
+                }}
+              >
+                View Details
+              </Button>
+            )}
           </div>
 
           {/* Three-dots menu */}

@@ -5,10 +5,10 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import { Search, Heart, ChevronDown } from "lucide-react";
+import { Search, Heart, ChevronDown, SlidersHorizontal, X, Check, Home } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllPropertyCMS } from "../../../../actions/property";
-import { PropertyResult } from "../../../../types/property";
+import { PropertyResult, InteriorState } from "../../../../types/property";
 import { GoogleMap, MarkerF, InfoWindowF } from "@react-google-maps/api";
 import { useGoogleMaps } from "../../../../context/GoogleMapsProvider";
 
@@ -34,6 +34,13 @@ interface Property {
   lat?: number; // from backend basic.latitude
   lng?: number; // from backend basic.longitude
   available_from?: string;
+  interior?: Record<string, string[]>;
+  outdoor?: {
+    features?: string[];
+    outdoor_entertaining?: string[];
+    balcony?: boolean;
+  };
+  amenities?: string[];
 }
 
 /* ── Map a raw API record to our display shape ── */
@@ -77,7 +84,7 @@ const mapApiProperty = (raw: PropertyResult): Property => {
     match: 0,
     beds: Number(features?.no_of_bedrooms) || 0,
     baths: Number(features?.no_of_bathrooms) || 0,
-    cars: Number(features?.no_of_garage) || 0,
+    cars: Number(features?.parking || features?.no_of_garage) || 0,
     // explore API only populates property_type_id with name/description (no slug)
     type: (basic?.property_type_id as any)?.name?.toLowerCase() ?? "house",
     pets: additional?.pets === "ALLOWED",
@@ -86,6 +93,11 @@ const mapApiProperty = (raw: PropertyResult): Property => {
     lat: basic?.latitude ? Number(basic.latitude) : undefined,
     lng: basic?.longitude ? Number(basic.longitude) : undefined,
     available_from: rent?.available_from,
+    interior: (raw.property_details as any)?.interior || {},
+    outdoor: (raw.property_details as any)?.outdoor || {},
+    amenities: Array.isArray((raw.property_details as any)?.amenities_features)
+      ? (raw.property_details as any).amenities_features
+      : [],
   };
 };
 
@@ -157,6 +169,189 @@ const ACCESSIBILITY_OPTIONS = [
   "Wide doorways",
   "Ground floor",
 ];
+
+const PROPERTY_TYPE_OPTIONS = [
+  "House",
+  "Townhouse",
+  "Apartment & Unit",
+  "Villa",
+];
+
+const OUTDOOR_OPTIONS: Record<string, string[]> = {
+  outdoor_features: [
+    "Balcony",
+    "Terrace",
+    "Patio",
+    "Deck",
+    "Private Garden",
+    "Shared Garden",
+    "Rooftop Access",
+    "Garage",
+    "Carport",
+    "Driveway",
+    "Shed/Storage",
+    "Swimming Pool",
+    "Courtyard",
+    "Back yard",
+    "Fully Fenced Yard",
+    "Front yard",
+    "Garden",
+    "Terrace / Rooftop",
+  ],
+  outdoor_entertaining_area: [
+    "BBQ Area",
+    "Pergola",
+    "Gazebo",
+    "Fire Pit",
+    "Outdoor Kitchen",
+    "Dining Area",
+    "Lounge Seating",
+    "Kids Play Area",
+    "Outdoor Lighting",
+    "Covered Alfresco Area",
+    "Fire Pit Area",
+  ],
+};
+
+const POPULAR_OUTDOOR_PREVIEW = [
+  "Balcony",
+  "Garage",
+  "Swimming Pool",
+  "Fully Fenced Yard",
+  "Deck",
+  "Courtyard",
+  "BBQ Area",
+  "Shed/Storage",
+];
+
+const INTERIOR_OPTIONS: Record<keyof InteriorState, string[]> = {
+  living_spaces: [
+    "Open Plan Living",
+    "Separate Living Room",
+    "Separate Dining Room",
+    "Tiled Living Areas",
+    "Carpeted Living Areas",
+    "Timber / Floorboards",
+    "High Ceilings",
+    "Natural Light / Bright Interior",
+  ],
+  climate_and_comfort: [
+    "Air Conditioning (Split System)",
+    "Ducted Air Conditioning",
+    "Heating",
+    "Ceiling Fans",
+    "Double Glazed Windows",
+    "Insulated Walls / Ceiling",
+  ],
+  kitchen_features: [
+    "Modern Kitchen",
+    "Stone Benchtops",
+    "Gas Cooktop",
+    "Electric Cooktop",
+    "Oven",
+    "Dishwasher",
+    "Island Bench",
+    "Walk-in Pantry",
+    "Soft-Close Cabinets",
+  ],
+  bedroom_features: [
+    "Built-in Wardrobes",
+    "Walk-in Wardrobe",
+    "Ensuite Bathroom",
+    "Blackout Blinds / Curtains",
+    "Carpeted Bedrooms",
+    "Air Conditioning in Bedroom",
+    "Ceiling Fan in Bedroom",
+  ],
+  bathroom_features: [
+    "Bathtub",
+    "Shower (Separate)",
+    "Combined Bath & Shower",
+    "Ensuite",
+    "Double Vanity",
+    "Modern Bathroom",
+    "Good Water Pressure",
+  ],
+  laundry: [
+    "Internal Laundry",
+    "Laundry Room",
+    "Laundry in Garage",
+    "Dryer Included",
+    "Washing Machine Included",
+    "Laundry Storage",
+  ],
+  storage: [
+    "Linen Closet",
+    "Built-in Storage",
+    "Under-Stair Storage",
+    "Storage Room",
+  ],
+  security_and_access: [
+    "Security Screens",
+    "Keyless Entry",
+    "Smart Lock",
+    "Video Intercom",
+  ],
+  finishes_and_extras: [
+    "Freshly Painted",
+    "Recently Renovated",
+    "New Carpet",
+    "Timber Flooring",
+    "Blinds Installed",
+    "Curtains Installed",
+    "LED Lighting",
+  ],
+  tech_and_connectivity: [
+    "NBN Connected",
+    "Fibre to the Premises (FTTP)",
+    "Good Mobile Reception",
+    "Smart Home Features",
+  ],
+};
+
+const POPULAR_INDOOR_PREVIEW = [
+  "Ensuite Bathroom",
+  "Dishwasher",
+  "Built-in Wardrobes",
+  "Open Plan Living",
+];
+
+const formatCategoryLabel = (key: string) =>
+  key
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+const FilterCheckbox = ({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+}) => (
+  <label
+    onClick={(e) => {
+      e.preventDefault();
+      onChange();
+    }}
+    className="flex items-center gap-3 text-sm text-slate-700 cursor-pointer select-none group"
+  >
+    <span
+      role="checkbox"
+      aria-checked={checked}
+      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+        checked
+          ? "bg-slate-800 border-slate-800 text-white"
+          : "border-slate-300 bg-white group-hover:border-slate-400"
+      }`}
+    >
+      {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+    </span>
+    <span className={checked ? "text-slate-900 font-medium" : ""}>{label}</span>
+  </label>
+);
 
 const PASTEL_BG = [
   "bg-[#EBF1FA]",
@@ -534,20 +729,25 @@ const MapView = ({ properties }: { properties: Property[] }) => {
    MAIN COMPONENT
 ───────────────────────────────────────────── */
 const FindProperty = () => {
-  /* ── Filter state ── */
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [maxRent, setMaxRent] = useState(1500); // 1500 means Any / No max
-  const [minBeds, setMinBeds] = useState<number>(0); // 0 = Any, 1 = 1+, 2 = 2+, 3 = 3+, 4 = 4+
+  const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
+  const [minRentInput, setMinRentInput] = useState("");
+  const [maxRentInput, setMaxRentInput] = useState("");
+  const [minBeds, setMinBeds] = useState<number>(0);
+  const [maxBeds, setMaxBeds] = useState<number>(0);
+  const [minBaths, setMinBaths] = useState<number>(0);
+  const [minCarSpaces, setMinCarSpaces] = useState<number>(0);
   const [moveInDate, setMoveInDate] = useState("");
-  const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>(
-    [],
-  );
-  const [showAccessibility, setShowAccessibility] = useState(false);
+  const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>([]);
+  const [selectedOutdoor, setSelectedOutdoor] = useState<string[]>([]);
+  const [selectedInterior, setSelectedInterior] = useState<string[]>([]);
+  const [filtersModalOpen, setFiltersModalOpen] = useState(false);
+  const [showMoreOutdoor, setShowMoreOutdoor] = useState(false);
+  const [showMoreIndoor, setShowMoreIndoor] = useState(false);
   const [sort, setSort] = useState<SortKey>("match");
   const [view, setView] = useState<ViewKey>("list");
 
-  /* ── API state ── */
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -555,43 +755,41 @@ const FindProperty = () => {
   const [page, setPage] = useState(1);
   const LIMIT = 12;
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-  const accessibilityRef = useRef<HTMLDivElement | null>(null);
 
-  // Close accessibility popover on click outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        accessibilityRef.current &&
-        !accessibilityRef.current.contains(event.target as Node)
-      ) {
-        setShowAccessibility(false);
-      }
-    };
-    if (showAccessibility) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [showAccessibility]);
+  const hasClientSideFilters =
+    selectedPropertyTypes.length > 0 ||
+    maxBeds > 0 ||
+    Boolean(moveInDate) ||
+    selectedAccessibility.length > 0 ||
+    selectedOutdoor.length > 0 ||
+    selectedInterior.length > 0;
 
   const fetchProperties = useCallback(
     async (pg: number = 1) => {
       setLoading(true);
       setError(null);
       try {
-        const params: Record<string, any> = { page: pg, limit: LIMIT };
+        const fetchLimit = hasClientSideFilters ? 100 : LIMIT;
+        const params: Record<string, any> = { page: pg, limit: fetchLimit };
 
-        /* ── Search ── */
         if (search.trim()) params.search = search.trim();
+        if (minRentInput.trim() && Number(minRentInput) > 0) {
+          params.start_price = String(Number(minRentInput));
+        }
+        if (maxRentInput.trim() && Number(maxRentInput) > 0) {
+          params.end_price = String(Number(maxRentInput));
+        }
 
-        /* ── Rent range ── */
-        if (maxRent < 1500) params.end_price = String(maxRent);
-
-        /* ── Bedrooms ── */
         if (minBeds > 0) params.bedrooms = String(minBeds);
+        if (minBaths > 0) params.bathrooms = String(minBaths);
+        if (minCarSpaces > 0) params.garages = String(minCarSpaces);
+        if (selectedOutdoor.length > 0) {
+          params.outdoor_features = selectedOutdoor.join(",");
+        }
+        if (selectedInterior.length > 0) {
+          params.interior_features = selectedInterior.join(",");
+        }
 
-        /* ── Sort ── */
         if (sort === "low") params.sort_by_price = "LTH";
         else if (sort === "high") params.sort_by_price = "HTL";
 
@@ -617,56 +815,152 @@ const FindProperty = () => {
         setLoading(false);
       }
     },
-    [search, maxRent, minBeds, sort],
+    [
+      search,
+      minRentInput,
+      maxRentInput,
+      minBeds,
+      minBaths,
+      minCarSpaces,
+      selectedOutdoor,
+      selectedInterior,
+      sort,
+      hasClientSideFilters,
+    ],
   );
 
-  /* Debounced fetch on filter change */
   useEffect(() => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => fetchProperties(1), 400);
+    debounceTimer.current = setTimeout(() => fetchProperties(1), 350);
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
   }, [fetchProperties]);
 
-  /* ── Client-side filter + sort ── */
   const visible = useMemo(() => {
+    const minRentNum = minRentInput.trim() ? Number(minRentInput) : 0;
+    const maxRentNum = maxRentInput.trim() ? Number(maxRentInput) : 0;
+
     let list = properties.filter((p) => {
-      /* Bedrooms */
-      const matchBeds = minBeds === 0 || p.beds >= minBeds;
+      const matchType =
+        selectedPropertyTypes.length === 0 ||
+        selectedPropertyTypes.some((t) => {
+          const lower = t.toLowerCase();
+          if (lower.includes("apartment")) {
+            return p.type.includes("apartment") || p.type.includes("unit");
+          }
+          return p.type.includes(lower);
+        });
 
-      /* Rent cap */
-      const matchRent = maxRent >= 1500 || p.price <= maxRent;
+      const matchMinBeds = minBeds === 0 || p.beds >= minBeds;
+      const matchMaxBeds = maxBeds === 0 || p.beds <= maxBeds;
+      const matchBaths = minBaths === 0 || p.baths >= minBaths;
+      const matchCars = minCarSpaces === 0 || p.cars >= minCarSpaces;
 
-      /* Move in date */
+      const matchMinRent = !minRentNum || minRentNum <= 0 || p.price >= minRentNum;
+      const matchMaxRent = !maxRentNum || maxRentNum <= 0 || p.price <= maxRentNum;
+
       const matchDate =
         !moveInDate ||
         !p.available_from ||
         new Date(p.available_from) <= new Date(moveInDate);
 
-      /* Accessibility */
       const matchAccessibility =
         selectedAccessibility.length === 0 ||
-        selectedAccessibility.some((acc) =>
-          p.tags?.some((t) => t.toLowerCase().includes(acc.toLowerCase())),
+        selectedAccessibility.some(
+          (acc) =>
+            p.tags?.some((t) => t.toLowerCase().includes(acc.toLowerCase())) ||
+            p.amenities?.some((a) => a.toLowerCase().includes(acc.toLowerCase())),
         );
 
-      return matchBeds && matchRent && matchDate && matchAccessibility;
+      const allOutdoorValues = [
+        ...(p.outdoor?.features || []),
+        ...(p.outdoor?.outdoor_entertaining || []),
+        ...(p.outdoor?.balcony ? ["balcony"] : []),
+        ...(p.cars > 0 ? ["garage", "undercover parking"] : []),
+        ...(p.amenities || []),
+      ].map((v) => String(v).toLowerCase());
+
+      const matchOutdoor =
+        selectedOutdoor.length === 0 ||
+        selectedOutdoor.every((opt) =>
+          allOutdoorValues.some((v) => v.includes(opt.toLowerCase())),
+        );
+
+      const allInteriorValues = [
+        ...Object.values(p.interior || {}).flat(),
+        ...(p.amenities || []),
+      ].map((v) => String(v).toLowerCase());
+
+      const matchInterior =
+        selectedInterior.length === 0 ||
+        selectedInterior.every((opt) =>
+          allInteriorValues.some((v) => v.includes(opt.toLowerCase())),
+        );
+
+      return (
+        matchType &&
+        matchMinBeds &&
+        matchMaxBeds &&
+        matchBaths &&
+        matchCars &&
+        matchMinRent &&
+        matchMaxRent &&
+        matchDate &&
+        matchAccessibility &&
+        matchOutdoor &&
+        matchInterior
+      );
     });
 
-    if (sort === "low") list = list.sort((a, b) => a.price - b.price);
-    else if (sort === "high") list = list.sort((a, b) => b.price - a.price);
+    if (sort === "low") list = [...list].sort((a, b) => a.price - b.price);
+    else if (sort === "high") list = [...list].sort((a, b) => b.price - a.price);
 
     return list;
-  }, [properties, minBeds, maxRent, moveInDate, selectedAccessibility, sort]);
+  }, [
+    properties,
+    selectedPropertyTypes,
+    minRentInput,
+    maxRentInput,
+    minBeds,
+    maxBeds,
+    minBaths,
+    minCarSpaces,
+    moveInDate,
+    selectedAccessibility,
+    selectedOutdoor,
+    selectedInterior,
+    sort,
+  ]);
+
+  const activeFilterCount =
+    (search.trim() ? 1 : 0) +
+    selectedPropertyTypes.length +
+    (minRentInput.trim() && Number(minRentInput) > 0 ? 1 : 0) +
+    (maxRentInput.trim() && Number(maxRentInput) > 0 ? 1 : 0) +
+    (minBeds > 0 ? 1 : 0) +
+    (maxBeds > 0 ? 1 : 0) +
+    (minBaths > 0 ? 1 : 0) +
+    (minCarSpaces > 0 ? 1 : 0) +
+    (moveInDate ? 1 : 0) +
+    selectedAccessibility.length +
+    selectedOutdoor.length +
+    selectedInterior.length;
 
   const clearAll = () => {
     setSearch("");
     setSearchInput("");
-    setMaxRent(1500);
+    setSelectedPropertyTypes([]);
+    setMinRentInput("");
+    setMaxRentInput("");
     setMinBeds(0);
+    setMaxBeds(0);
+    setMinBaths(0);
+    setMinCarSpaces(0);
     setMoveInDate("");
     setSelectedAccessibility([]);
+    setSelectedOutdoor([]);
+    setSelectedInterior([]);
     setSort("match");
   };
 
@@ -682,195 +976,37 @@ const FindProperty = () => {
         lineHeight: 1.5,
       }}
     >
-      {/* ── TOP SECTION (Hero + Filter Form Card) ────────────────────── */}
       <section className="pt-10 pb-6 px-4 sm:px-6 lg:px-8 max-w-[1240px] mx-auto">
-        {/* Title */}
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1E3A8A] tracking-tight mb-2">
-          Browse rentals
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1E3A8A] tracking-tight">
+            Browse rentals
+          </h1>
 
-        {/* ── Filter Form Card (2 rows) ── */}
-        <div className="bg-white rounded-2xl shadow-[0_4px_25px_rgba(0,0,0,0.05)] border border-slate-200/80 p-5 sm:p-6 mb-6">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSearch(searchInput);
-              fetchProperties(1);
-            }}
-          >
-            {/* Row 1 */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mb-4">
-              {/* Suburb or postcode */}
-              <div className="md:col-span-6">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Suburb or postcode
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    type="text"
-                    placeholder="e.g. Inner West, NSW or 2042"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    className="w-full h-11 px-4 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        setSearch("");
-                      }}
-                      className="absolute right-3 text-slate-400 hover:text-slate-600 text-sm"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Weekly rent */}
-              <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Weekly rent
-                </label>
-                <div className="relative">
-                  <select
-                    value={maxRent}
-                    onChange={(e) => setMaxRent(Number(e.target.value))}
-                    className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white appearance-none focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition cursor-pointer"
-                  >
-                    <option value={1500}>Any rent</option>
-                    <option value={400}>Up to $400</option>
-                    <option value={500}>Up to $500</option>
-                    <option value={650}>Up to $650</option>
-                    <option value={850}>Up to $850</option>
-                    <option value={1000}>Up to $1,000</option>
-                    <option value={1200}>Up to $1,200</option>
-                    <option value={1500}>Up to $1,500+</option>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* Bedrooms */}
-              <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Bedrooms
-                </label>
-                <div className="relative">
-                  <select
-                    value={minBeds}
-                    onChange={(e) => setMinBeds(Number(e.target.value))}
-                    className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white appearance-none focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition cursor-pointer"
-                  >
-                    <option value={0}>Any</option>
-                    <option value={1}>1+</option>
-                    <option value={2}>2+</option>
-                    <option value={3}>3+</option>
-                    <option value={4}>4+</option>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2 */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-              {/* Move in from */}
-              <div className="md:col-span-6">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Move in from
-                </label>
-                <input
-                  type="date"
-                  value={moveInDate}
-                  onChange={(e) => setMoveInDate(e.target.value)}
-                  className="w-full h-11 px-4 rounded-xl border border-slate-200 text-sm text-slate-700 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition cursor-pointer"
-                />
-              </div>
-
-              {/* Accessibility features */}
-              <div className="md:col-span-4 relative" ref={accessibilityRef}>
-                <button
-                  type="button"
-                  onClick={() => setShowAccessibility(!showAccessibility)}
-                  className={`w-full h-11 px-4 rounded-xl border text-sm font-semibold transition flex items-center justify-between ${
-                    selectedAccessibility.length > 0
-                      ? "border-emerald-600 text-emerald-800 bg-emerald-50/50"
-                      : "border-slate-200 text-slate-700 bg-white hover:bg-slate-50"
-                  }`}
-                >
-                  <span className="truncate">
-                    {selectedAccessibility.length > 0
-                      ? `Accessibility (${selectedAccessibility.length})`
-                      : "Accessibility features"}
-                  </span>
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
-                </button>
-
-                {/* Accessibility Popover */}
-                {showAccessibility && (
-                  <div className="absolute left-0 bottom-full mb-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                      <span className="text-xs font-bold text-slate-900">
-                        Accessibility features
-                      </span>
-                      {selectedAccessibility.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAccessibility([])}
-                          className="text-[11px] text-blue-600 hover:underline"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                    <div className="space-y-2 max-h-48 overflow-y-auto">
-                      {ACCESSIBILITY_OPTIONS.map((opt) => (
-                        <label
-                          key={opt}
-                          className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none py-1 hover:text-slate-900"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedAccessibility.includes(opt)}
-                            onChange={() =>
-                              setSelectedAccessibility((prev) =>
-                                prev.includes(opt)
-                                  ? prev.filter((o) => o !== opt)
-                                  : [...prev, opt],
-                              )
-                            }
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 accent-[#0F7A4A]"
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-slate-100 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setShowAccessibility(false)}
-                        className="text-xs font-bold text-white bg-[#0F7A4A] px-3 py-1.5 rounded-lg hover:bg-[#0c623b]"
-                      >
-                        Apply
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Search button */}
-              <div className="md:col-span-2">
-                <button
-                  type="submit"
-                  className="w-full h-11 rounded-full bg-[#0F7A4A] hover:bg-[#0c623b] text-white font-bold text-sm tracking-wide shadow-sm hover:shadow transition-all flex items-center justify-center"
-                >
-                  Search
-                </button>
-              </div>
-            </div>
-          </form>
+          <div className="flex items-center gap-3">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-4 cursor-pointer"
+              >
+                Clear filters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setFiltersModalOpen(true)}
+              className={`h-11 px-5 rounded-full border font-semibold text-sm transition-all inline-flex items-center gap-2 shadow-2xs cursor-pointer ${
+                activeFilterCount > 0
+                  ? "border-[#1E3A8A] bg-[#EBF3FE] text-[#1E3A8A]"
+                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* ── Match Percentage Blue Banner ── */}
@@ -971,20 +1107,32 @@ const FindProperty = () => {
                 ))}
               </div>
             ) : !error ? (
-              <div className="text-center py-16 bg-white rounded-2xl border border-slate-200/80 p-8 shadow-sm">
-                <div className="text-4xl mb-3">🏠</div>
-                <h3 className="text-lg font-bold text-slate-900 mb-1">
-                  No rentals match those filters
+              <div className="bg-white rounded-2xl border border-slate-200 px-6 py-14 text-center">
+                <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
+                  <Home className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-semibold text-slate-900 mb-1">
+                  No rentals match your current filters
                 </h3>
-                <p className="text-sm text-slate-500 mb-4">
-                  Try broadening your search or resetting your filters.
+                <p className="text-sm text-slate-500 max-w-md mx-auto mb-5">
+                  Adjust your suburb, budget, or feature selections to see available rental properties.
                 </p>
-                <button
-                  onClick={clearAll}
-                  className="px-5 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold hover:bg-emerald-100 transition"
-                >
-                  Clear all filters
-                </button>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFiltersModalOpen(true)}
+                    className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    Edit filters
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="px-4 py-2 rounded-lg bg-[#1E3A8A] text-white text-xs font-semibold hover:bg-[#1E3A8A]/90 transition cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                </div>
               </div>
             ) : null}
 
@@ -1031,6 +1179,417 @@ const FindProperty = () => {
           </div>
         )}
       </section>
+
+      {filtersModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          onClick={() => setFiltersModalOpen(false)}
+        >
+          <div
+            className="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+              <h2 className="text-lg font-bold text-slate-900">Filters</h2>
+              <button
+                type="button"
+                onClick={() => setFiltersModalOpen(false)}
+                className="p-1.5 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                aria-label="Close filters"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+              <div>
+                <label className="block text-sm font-bold text-slate-900 mb-2">
+                  Suburb or postcode
+                </label>
+                <div className="relative flex items-center">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="e.g. Inner West, NSW or 2042"
+                    value={searchInput}
+                    onChange={(e) => {
+                      setSearchInput(e.target.value);
+                      setSearch(e.target.value);
+                    }}
+                    className="w-full h-11 pl-10 pr-9 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-800 transition"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput("");
+                        setSearch("");
+                      }}
+                      className="absolute right-3 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Property type
+                </h3>
+                <div className="space-y-2.5">
+                  <FilterCheckbox
+                    checked={selectedPropertyTypes.length === 0}
+                    onChange={() => setSelectedPropertyTypes([])}
+                    label="All types"
+                  />
+                  {PROPERTY_TYPE_OPTIONS.map((typeOpt) => (
+                    <FilterCheckbox
+                      key={typeOpt}
+                      checked={selectedPropertyTypes.includes(typeOpt)}
+                      onChange={() =>
+                        setSelectedPropertyTypes((prev) =>
+                          prev.includes(typeOpt)
+                            ? prev.filter((t) => t !== typeOpt)
+                            : [...prev, typeOpt]
+                        )
+                      }
+                      label={typeOpt}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Weekly rent ($ / week)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Min
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={50}
+                        placeholder="Any"
+                        value={minRentInput}
+                        onChange={(e) => setMinRentInput(e.target.value)}
+                        className="w-full h-11 pl-7 pr-4 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-800 transition"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Max
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={50}
+                        placeholder="Any"
+                        value={maxRentInput}
+                        onChange={(e) => setMaxRentInput(e.target.value)}
+                        className="w-full h-11 pl-7 pr-4 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-800 transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Bedrooms
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Min
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={minBeds}
+                        onChange={(e) => setMinBeds(Number(e.target.value))}
+                        className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white appearance-none focus:outline-none focus:border-slate-800 cursor-pointer"
+                      >
+                        <option value={0}>Any</option>
+                        <option value={1}>1</option>
+                        <option value={2}>2</option>
+                        <option value={3}>3</option>
+                        <option value={4}>4</option>
+                        <option value={5}>5</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Max
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={maxBeds}
+                        onChange={(e) => setMaxBeds(Number(e.target.value))}
+                        className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white appearance-none focus:outline-none focus:border-slate-800 cursor-pointer"
+                      >
+                        <option value={0}>Any</option>
+                        <option value={1}>1</option>
+                        <option value={2}>2</option>
+                        <option value={3}>3</option>
+                        <option value={4}>4</option>
+                        <option value={5}>5+</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 mb-3">
+                    Bathrooms
+                  </h3>
+                  <div className="relative">
+                    <select
+                      value={minBaths}
+                      onChange={(e) => setMinBaths(Number(e.target.value))}
+                      className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white appearance-none focus:outline-none focus:border-slate-800 cursor-pointer"
+                    >
+                      <option value={0}>Any</option>
+                      <option value={1}>1+</option>
+                      <option value={2}>2+</option>
+                      <option value={3}>3+</option>
+                      <option value={4}>4+</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 mb-3">
+                    Car spaces
+                  </h3>
+                  <div className="relative">
+                    <select
+                      value={minCarSpaces}
+                      onChange={(e) => setMinCarSpaces(Number(e.target.value))}
+                      className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white appearance-none focus:outline-none focus:border-slate-800 cursor-pointer"
+                    >
+                      <option value={0}>Any</option>
+                      <option value={1}>1+</option>
+                      <option value={2}>2+</option>
+                      <option value={3}>3+</option>
+                      <option value={4}>4+</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Move in from
+                </h3>
+                <input
+                  type="date"
+                  value={moveInDate}
+                  onChange={(e) => setMoveInDate(e.target.value)}
+                  className="w-full sm:w-1/2 h-11 px-4 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white focus:outline-none focus:border-slate-800 cursor-pointer"
+                />
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Accessibility features
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+                  {ACCESSIBILITY_OPTIONS.map((opt) => (
+                    <FilterCheckbox
+                      key={opt}
+                      checked={selectedAccessibility.includes(opt)}
+                      onChange={() =>
+                        setSelectedAccessibility((prev) =>
+                          prev.includes(opt)
+                            ? prev.filter((o) => o !== opt)
+                            : [...prev, opt]
+                        )
+                      }
+                      label={opt}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Outdoor features
+                </h3>
+                {!showMoreOutdoor ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+                    {POPULAR_OUTDOOR_PREVIEW.map((feat) => (
+                      <FilterCheckbox
+                        key={feat}
+                        checked={selectedOutdoor.includes(feat)}
+                        onChange={() =>
+                          setSelectedOutdoor((prev) =>
+                            prev.includes(feat)
+                              ? prev.filter((f) => f !== feat)
+                              : [...prev, feat]
+                          )
+                        }
+                        label={feat}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {Object.keys(OUTDOOR_OPTIONS).map((catKey) => (
+                      <div key={catKey}>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                          {formatCategoryLabel(catKey)}
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+                          {OUTDOOR_OPTIONS[catKey].map((feat) => (
+                            <FilterCheckbox
+                              key={catKey + "-" + feat}
+                              checked={selectedOutdoor.includes(feat)}
+                              onChange={() =>
+                                setSelectedOutdoor((prev) =>
+                                  prev.includes(feat)
+                                    ? prev.filter((f) => f !== feat)
+                                    : [...prev, feat]
+                                )
+                              }
+                              label={feat}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowMoreOutdoor((v) => !v)}
+                  className="mt-3 text-sm font-semibold text-[#1761d7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {showMoreOutdoor
+                    ? "Show fewer outdoor features"
+                    : "Show more outdoor features"}
+                </button>
+              </div>
+
+              <hr className="border-slate-200" />
+
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Indoor features
+                </h3>
+                {!showMoreIndoor ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+                    {POPULAR_INDOOR_PREVIEW.map((feat) => (
+                      <FilterCheckbox
+                        key={feat}
+                        checked={selectedInterior.includes(feat)}
+                        onChange={() =>
+                          setSelectedInterior((prev) =>
+                            prev.includes(feat)
+                              ? prev.filter((f) => f !== feat)
+                              : [...prev, feat]
+                          )
+                        }
+                        label={feat}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {(
+                      Object.keys(INTERIOR_OPTIONS) as Array<keyof InteriorState>
+                    ).map((catKey) => (
+                      <div key={catKey}>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                          {formatCategoryLabel(catKey)}
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
+                          {INTERIOR_OPTIONS[catKey].map((feat) => (
+                            <FilterCheckbox
+                              key={catKey + "-" + feat}
+                              checked={selectedInterior.includes(feat)}
+                              onChange={() =>
+                                setSelectedInterior((prev) =>
+                                  prev.includes(feat)
+                                    ? prev.filter((f) => f !== feat)
+                                    : [...prev, feat]
+                                )
+                              }
+                              label={feat}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowMoreIndoor((v) => !v)}
+                  className="mt-3 text-sm font-semibold text-[#1761d7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {showMoreIndoor
+                    ? "Show fewer indoor features"
+                    : "Show more indoor features"}
+                </button>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={clearAll}
+                className="px-5 py-2.5 rounded-full border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Clear filters
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFiltersModalOpen(false);
+                  fetchProperties(1);
+                }}
+                className="px-8 py-2.5 rounded-full bg-[#0F7A4A] hover:bg-[#0c623b] text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                Search ({visible.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };

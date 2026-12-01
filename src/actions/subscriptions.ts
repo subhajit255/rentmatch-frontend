@@ -58,7 +58,9 @@ export const cancelMemberSubscriptionApi = async () => {
   return res.data;
 };
 
-export const getMemberSubscriptionHistoryApi = async () => {
-  const res = await api.get(SUBSCRIPTION_HISTORY_URL);
+export const getMemberSubscriptionHistoryApi = async (page: number = 1, limit: number = 10) => {
+  const res = await api.get(SUBSCRIPTION_HISTORY_URL, {
+    params: { page, limit },
+  });
   return res.data;
 };

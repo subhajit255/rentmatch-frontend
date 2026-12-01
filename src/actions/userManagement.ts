@@ -1,5 +1,5 @@
 import api from ".";
-import { GET_MEMBER_DETAIL_URL, GET_USER_LIST, MEMBER_CHAT_DETAILS_URL, MEMBER_CHAT_LIST_URL, MEMBER_POSTS_URL, MEMBER_PROPERTIES_URL, MEMBER_SCHEDULES_URL } from "./constant";
+import { GET_MEMBER_DETAIL_URL, GET_USER_LIST, MEMBER_CHAT_DETAILS_URL, MEMBER_CHAT_LIST_URL, MEMBER_POSTS_URL, MEMBER_PROPERTIES_URL, MEMBER_SCHEDULES_URL, USER_REPORT_LIST_URL, USER_REPORT_REVIEW_URL, USER_REPORT_SUBMIT_URL } from "./constant";
 
 export const getUserManagementList = async (role: string, page: number, count: number, params: {search?: string} = {} ) => {    
   const res = await api.get(GET_USER_LIST + `${role}/${page}/${count}`, {params : params}); 
@@ -72,5 +72,35 @@ export const getMemberPropertiesApi = async (id: string, page:number, limit: num
 
 export const getMemberPostsAPI = async (id: string, page:number, limit: number) => {    
   const res = await api.get(MEMBER_POSTS_URL + page + '/' + limit + '/' + id); 
+  return res.data;
+};
+
+export const submitUserReportApi = async (payload: {
+  reported_user_id: string;
+  reason: string;
+  details?: string;
+}) => {
+  const res = await api.post(USER_REPORT_SUBMIT_URL, payload);
+  return res.data;
+};
+
+export const listUserReportsApi = async (params: {
+  page?: number;
+  limit?: number;
+  status?: string;
+} = {}) => {
+  const res = await api.get(USER_REPORT_LIST_URL, { params });
+  return res.data;
+};
+
+export const reviewUserReportApi = async (
+  reportId: string,
+  payload: {
+    action: "WARN" | "DISMISS";
+    warning_message?: string;
+    admin_note?: string;
+  }
+) => {
+  const res = await api.patch(USER_REPORT_REVIEW_URL + reportId, payload);
   return res.data;
 };

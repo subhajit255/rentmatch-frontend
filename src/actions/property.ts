@@ -4,6 +4,10 @@ import {
   ACCEPT_REJECT_PROPERTY_REQUEST_URL,
   EXPLOER_PROPERTY,
   PROPERTY_ADD_URL,
+  PROPERTY_SAVE_DRAFT_URL,
+  PROPERTY_SCAN_IMAGES_URL,
+  ADMIN_PROPERTY_LIST_URL,
+  ADMIN_PROPERTY_VERIFY_URL,
   PROPERTY_DETAILS_URL,
   PROPERTY_DOCUMENTS_UPLOAD_URL,
   PROPERTY_GET_URL,
@@ -35,6 +39,42 @@ export const rentalAvailabilityApi = async (id: string) => {
 
 export const addPropertyApi = async (payload: any) => {
   const res = await api.post(PROPERTY_ADD_URL, payload);
+  return res.data;
+};
+
+export const saveDraftPropertyApi = async (payload: any) => {
+  const res = await api.post(PROPERTY_SAVE_DRAFT_URL, payload);
+  return res.data;
+};
+
+export const scanPropertyImagesApi = async (files: File[]) => {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("images", file));
+  const res = await api.post(PROPERTY_SCAN_IMAGES_URL, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+};
+
+export const adminPropertyListApi = async (params: {
+  page?: number;
+  limit?: number;
+  status?: string;
+  search?: string;
+}) => {
+  const res = await api.get(ADMIN_PROPERTY_LIST_URL, { params });
+  return res.data;
+};
+
+export const adminVerifyPropertyApi = async (
+  propertyId: string,
+  status: "APPROVED" | "REJECTED" | "SUBMITTED",
+  rejection_reason?: string
+) => {
+  const res = await api.patch(`${ADMIN_PROPERTY_VERIFY_URL}/${propertyId}`, {
+    status,
+    ...(rejection_reason ? { rejection_reason } : {}),
+  });
   return res.data;
 };
 
@@ -181,6 +221,8 @@ export const getAllPropertyCMS = async (
     sort?: string;
     sort_by_price?: string;
     property_type?: string;
+    outdoor_features?: string;
+    interior_features?: string;
   } = {},
 ) => {
   const { page, limit, ...filters } = params;

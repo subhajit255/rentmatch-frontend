@@ -127,7 +127,7 @@ function FeaturedProperty() {
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-10">
                     {filteredAndSortedList && filteredAndSortedList.length > 0 ? (
                         filteredAndSortedList.map((property: any, index: number) =>
-                            property.property_details?.basic?.is_available_for_rent === true && (
+                            property.status === "APPROVED" && (
                                 // <div key={index} className="flex flex-col h-full bg-white rounded-lg">
                                 <div key={index} className="flex flex-col mb-4 bg-white rounded-lg p-4 shadow-sm border border-card-border">
 

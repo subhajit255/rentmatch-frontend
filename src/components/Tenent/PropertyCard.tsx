@@ -43,7 +43,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             </span>
           </div>
           <div className="text-lg font-bold text-gray-900">
-            ${property.price}<span className="text-sm text-gray-500 font-normal">/month</span>
+            ${property.price}<span className="text-sm text-gray-500 font-normal">/week</span>
           </div>
         </div>
       </div>

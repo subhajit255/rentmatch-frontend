@@ -8,7 +8,7 @@ export const PropertyDetailsSection = () => {
     title: "Modern Apartment",
     location: "Downtown Area",
     price: `$${priceFormat("2,500")}`,
-    period: "/month",
+    period: "/week",
     features: ["2 Bed", "2 Bath", "1,200 sq ft"],
     images: ["/group-23.png", "/group-24.png", "/group-25.png"],
   };

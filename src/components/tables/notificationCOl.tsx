@@ -17,7 +17,21 @@ export const getNotificationColumns = (): ColumnDef<any>[] => [
   {
     accessorKey: "title",
     header: "Title",
-    cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
+    cell: ({ row }) => {
+      const isWarning = String(row.original.title || "").toLowerCase().includes("warning");
+      return (
+        <div className="flex items-center gap-2">
+          {isWarning && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 uppercase">
+              Warning
+            </span>
+          )}
+          <span className={cn("font-medium", isWarning && "text-rose-700 font-semibold")}>
+            {row.original.title}
+          </span>
+        </div>
+      );
+    },
   },
   {
     accessorKey: "message",
