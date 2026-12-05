@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllPropertyCMS } from "../../../../actions/property";
+import { getPropertyTypeList } from "../../../../actions/propertyMaster";
 import { PropertyResult, InteriorState } from "../../../../types/property";
 import { GoogleMap, MarkerF, InfoWindowF } from "@react-google-maps/api";
 import { useGoogleMaps } from "../../../../context/GoogleMapsProvider";
@@ -37,6 +38,7 @@ interface Property {
   cars: number;
   type: string;
   pets: boolean;
+  petsPolicy?: string;
   tags: string[];
   img: string;
   lat?: number; // from backend basic.latitude
@@ -45,8 +47,15 @@ interface Property {
   interior?: Record<string, string[]>;
   outdoor?: {
     features?: string[];
+    outdoor_entering_area?: string[];
     outdoor_entertaining?: string[];
     balcony?: boolean;
+  };
+  accessibility?: {
+    is_disability_friendly?: boolean;
+    features?: string[];
+    narrowest_doorway_mm?: string;
+    confirmation_method?: string;
   };
   amenities?: string[];
 }
@@ -83,11 +92,13 @@ const mapApiProperty = (raw: PropertyResult): Property => {
 
   return {
     id: raw._id,
-    title: basic?.property_name ?? "Rental Property",
+    title: (basic as any)?.listing_headline || basic?.property_name || "Rental Property",
     location:
-      [basic?.subrup, basic?.state].filter(Boolean).join(", ") ||
-      basic?.full_address ||
-      "Australia",
+      (basic as any)?.address_visibility === "SUBURB_ONLY"
+        ? [basic?.subrup, basic?.state, basic?.pincode].filter(Boolean).join(", ") || "Australia"
+        : [basic?.subrup, basic?.state].filter(Boolean).join(", ") ||
+          basic?.full_address ||
+          "Australia",
     price: Number(rent?.weekly_rent_price) || 0,
     match: 0,
     beds: Number(features?.no_of_bedrooms) || 0,
@@ -96,6 +107,7 @@ const mapApiProperty = (raw: PropertyResult): Property => {
     // explore API only populates property_type_id with name/description (no slug)
     type: (basic?.property_type_id as any)?.name?.toLowerCase() ?? "house",
     pets: additional?.pets === "ALLOWED",
+    petsPolicy: additional?.pets ? String(additional.pets).toUpperCase() : undefined,
     tags,
     img: featuredImg,
     lat: basic?.latitude ? Number(basic.latitude) : undefined,
@@ -103,6 +115,7 @@ const mapApiProperty = (raw: PropertyResult): Property => {
     available_from: rent?.available_from,
     interior: (raw.property_details as any)?.interior || {},
     outdoor: (raw.property_details as any)?.outdoor || {},
+    accessibility: (raw.property_details as any)?.accessibility || {},
     amenities: Array.isArray((raw.property_details as any)?.amenities_features)
       ? (raw.property_details as any).amenities_features
       : [],
@@ -172,10 +185,13 @@ const SkeletonCard = () => (
 
 const ACCESSIBILITY_OPTIONS = [
   "Step-free entry",
-  "Lift access",
-  "Accessible bathroom",
   "Wide doorways",
-  "Ground floor",
+  "Accessible bathroom",
+  "Roll-in shower",
+  "Lift access",
+  "Accessible parking",
+  "Handrails",
+  "Level thresholds",
 ];
 
 const PROPERTY_TYPE_OPTIONS = [
@@ -749,6 +765,9 @@ const FindProperty = () => {
   const [minBaths, setMinBaths] = useState<number>(0);
   const [minCarSpaces, setMinCarSpaces] = useState<number>(0);
   const [moveInDate, setMoveInDate] = useState("");
+  const [petsPolicy, setPetsPolicy] = useState<string>("");
+  const [disabilityFriendlyOnly, setDisabilityFriendlyOnly] = useState<boolean>(false);
+  const [propertyTypeOptions, setPropertyTypeOptions] = useState<string[]>(PROPERTY_TYPE_OPTIONS);
   const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>(
     [],
   );
@@ -772,9 +791,24 @@ const FindProperty = () => {
     selectedPropertyTypes.length > 0 ||
     maxBeds > 0 ||
     Boolean(moveInDate) ||
+    Boolean(petsPolicy) ||
+    disabilityFriendlyOnly ||
     selectedAccessibility.length > 0 ||
     selectedOutdoor.length > 0 ||
     selectedInterior.length > 0;
+
+  useEffect(() => {
+    getPropertyTypeList({})
+      .then((res) => {
+        const names: string[] = (res?.result || [])
+          .filter((t: any) => t?.is_active !== false && t?.name)
+          .map((t: any) => String(t.name).trim());
+        if (names.length > 0) {
+          setPropertyTypeOptions(Array.from(new Set(names)));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchProperties = useCallback(
     async (pg: number = 1) => {
@@ -800,6 +834,15 @@ const FindProperty = () => {
         }
         if (selectedInterior.length > 0) {
           params.interior_features = selectedInterior.join(",");
+        }
+        if (selectedAccessibility.length > 0) {
+          params.accessibility = selectedAccessibility.join(",");
+        }
+        if (petsPolicy) {
+          params.pets_allowed = petsPolicy;
+        }
+        if (disabilityFriendlyOnly) {
+          params.disability_friendly = "true";
         }
 
         if (sort === "low") params.sort_by_price = "LTH";
@@ -836,6 +879,9 @@ const FindProperty = () => {
       minCarSpaces,
       selectedOutdoor,
       selectedInterior,
+      selectedAccessibility,
+      petsPolicy,
+      disabilityFriendlyOnly,
       sort,
       hasClientSideFilters,
     ],
@@ -879,10 +925,19 @@ const FindProperty = () => {
         !p.available_from ||
         new Date(p.available_from) <= new Date(moveInDate);
 
+      const matchPets =
+        !petsPolicy || p.petsPolicy === petsPolicy;
+
+      const matchDisabilityFriendly =
+        !disabilityFriendlyOnly || Boolean(p.accessibility?.is_disability_friendly);
+
       const matchAccessibility =
         selectedAccessibility.length === 0 ||
         selectedAccessibility.some(
           (acc) =>
+            p.accessibility?.features?.some((f) =>
+              String(f).toLowerCase().includes(acc.toLowerCase()),
+            ) ||
             p.tags?.some((t) => t.toLowerCase().includes(acc.toLowerCase())) ||
             p.amenities?.some((a) =>
               a.toLowerCase().includes(acc.toLowerCase()),
@@ -891,6 +946,7 @@ const FindProperty = () => {
 
       const allOutdoorValues = [
         ...(p.outdoor?.features || []),
+        ...(p.outdoor?.outdoor_entering_area || []),
         ...(p.outdoor?.outdoor_entertaining || []),
         ...(p.outdoor?.balcony ? ["balcony"] : []),
         ...(p.cars > 0 ? ["garage", "undercover parking"] : []),
@@ -923,6 +979,8 @@ const FindProperty = () => {
         matchMinRent &&
         matchMaxRent &&
         matchDate &&
+        matchPets &&
+        matchDisabilityFriendly &&
         matchAccessibility &&
         matchOutdoor &&
         matchInterior
@@ -945,6 +1003,8 @@ const FindProperty = () => {
     minCarSpaces,
     moveInDate,
     selectedAccessibility,
+    petsPolicy,
+    disabilityFriendlyOnly,
     selectedOutdoor,
     selectedInterior,
     sort,
@@ -960,6 +1020,8 @@ const FindProperty = () => {
     (minBaths > 0 ? 1 : 0) +
     (minCarSpaces > 0 ? 1 : 0) +
     (moveInDate ? 1 : 0) +
+    (petsPolicy ? 1 : 0) +
+    (disabilityFriendlyOnly ? 1 : 0) +
     selectedAccessibility.length +
     selectedOutdoor.length +
     selectedInterior.length;
@@ -975,6 +1037,8 @@ const FindProperty = () => {
     setMinBaths(0);
     setMinCarSpaces(0);
     setMoveInDate("");
+    setPetsPolicy("");
+    setDisabilityFriendlyOnly(false);
     setSelectedAccessibility([]);
     setSelectedOutdoor([]);
     setSelectedInterior([]);
@@ -1263,7 +1327,7 @@ const FindProperty = () => {
                     onChange={() => setSelectedPropertyTypes([])}
                     label="All types"
                   />
-                  {PROPERTY_TYPE_OPTIONS.map((typeOpt) => (
+                  {propertyTypeOptions.map((typeOpt) => (
                     <FilterCheckbox
                       key={typeOpt}
                       checked={selectedPropertyTypes.includes(typeOpt)}
@@ -1439,9 +1503,41 @@ const FindProperty = () => {
               <hr className="border-slate-200" />
 
               <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Accessibility &amp; Pets
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Pets policy
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={petsPolicy}
+                        onChange={(e) => setPetsPolicy(e.target.value)}
+                        className="w-full h-11 px-4 pr-9 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white appearance-none focus:outline-none focus:border-slate-800 cursor-pointer"
+                      >
+                        <option value="">Any</option>
+                        <option value="ALLOWED">Allowed</option>
+                        <option value="CASE_BY_CASE">Case-by-case</option>
+                        <option value="NOT_ALLOWED">Not allowed</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <FilterCheckbox
+                      checked={disabilityFriendlyOnly}
+                      onChange={() => setDisabilityFriendlyOnly((v) => !v)}
+                      label="Disability-friendly home only"
+                    />
+                  </div>
+                </div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
                   Accessibility features
-                </h3>
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6">
                   {ACCESSIBILITY_OPTIONS.map((opt) => (
                     <FilterCheckbox

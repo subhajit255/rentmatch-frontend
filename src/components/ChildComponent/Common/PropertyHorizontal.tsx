@@ -120,10 +120,10 @@ const PropertyHorizontal: React.FC<PropertyHorizontalProps> = ({
         <CardContent className="flex-1 p-2 bg-white">
           <div className="flex justify-between items-start gap-2 mb-2">
             <h3
-              title={property?.property_details?.basic?.property_name}
+              title={property?.property_details?.basic?.listing_headline || property?.property_details?.basic?.property_name}
               className="font-semibold text-gray-900 text-lg truncate flex-1"
             >
-              {property?.property_details?.basic?.property_name}
+              {property?.property_details?.basic?.listing_headline || property?.property_details?.basic?.property_name}
             </h3>
 
             {/* Match Percentage Badge - Navigates to match breakdown (only for tenants/renters) */}
@@ -191,10 +191,20 @@ const PropertyHorizontal: React.FC<PropertyHorizontalProps> = ({
           >
             <MapPin className="h-3.5 w-3.5 mr-1 text-gray-500 group-hover:text-blue-600 transition-colors shrink-0" />
             <span
-              title={property.property_details?.basic?.full_address}
+              title={
+                user?.role === "TENANT" &&
+                property?.property_details?.basic?.address_visibility === "SUBURB_ONLY" &&
+                property?.send_request_status !== "APPROVED"
+                  ? [property?.property_details?.basic?.subrup, property?.property_details?.basic?.state, property?.property_details?.basic?.pincode].filter(Boolean).join(", ")
+                  : property.property_details?.basic?.full_address
+              }
               className="text-[12px] line-clamp-1 group-hover:underline font-medium"
             >
-              {property.property_details?.basic?.full_address}
+              {user?.role === "TENANT" &&
+              property?.property_details?.basic?.address_visibility === "SUBURB_ONLY" &&
+              property?.send_request_status !== "APPROVED"
+                ? [property?.property_details?.basic?.subrup, property?.property_details?.basic?.state, property?.property_details?.basic?.pincode].filter(Boolean).join(", ") || property.property_details?.basic?.full_address
+                : property.property_details?.basic?.full_address}
             </span>
           </div>
           <hr className="bg-sidebar-ring" />

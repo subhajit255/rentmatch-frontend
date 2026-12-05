@@ -19,6 +19,7 @@ export type CountryData = {
 };
 
 export type basicDetailsType = {
+  "listing_headline"?: string,
   "property_name": string,
   "property_no": string,
   "property_type_id": string,
@@ -30,10 +31,18 @@ export type basicDetailsType = {
   "pincode": string,
   
   "full_address": string, //optional
+  "address_visibility"?: "SUBURB_ONLY" | "FULL_ADDRESS",
   "description": string,
   "latitude": string,
   "longitude": string
 }
+
+export type AccessibilityState = {
+  is_disability_friendly: boolean;
+  features: string[];
+  narrowest_doorway_mm: string;
+  confirmation_method: "OWNER_STATEMENT" | "PHOTOS_ADDED" | "INSPECTED_BY_AGENCY" | "";
+};
 
 export type defaultDetailsType = {
   weekly_rent_price: string;

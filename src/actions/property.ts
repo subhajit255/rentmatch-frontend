@@ -128,6 +128,11 @@ export const getAllProperty = async (
     garages?: string;
     balcony?: string;
     amenities?: any;
+    pets_allowed?: string;
+    disability_friendly?: string;
+    accessibility?: string | string[];
+    interior_features?: string | string[];
+    outdoor_features?: string | string[];
     type?: string;
     location?: string;
     sort?: string;
@@ -156,6 +161,21 @@ export const getAllProperty = async (
   ) {
     cleanedFilters.amenities = filters.amenities.trim();
   }
+  if (Array.isArray(filters.accessibility) && filters.accessibility.length > 0) {
+    cleanedFilters.accessibility = filters.accessibility.join(",");
+  } else if (typeof filters.accessibility === "string" && filters.accessibility.trim()) {
+    cleanedFilters.accessibility = filters.accessibility.trim();
+  }
+  if (Array.isArray(filters.interior_features) && filters.interior_features.length > 0) {
+    cleanedFilters.interior_features = filters.interior_features.join(",");
+  } else if (typeof filters.interior_features === "string" && filters.interior_features.trim()) {
+    cleanedFilters.interior_features = filters.interior_features.trim();
+  }
+  if (Array.isArray(filters.outdoor_features) && filters.outdoor_features.length > 0) {
+    cleanedFilters.outdoor_features = filters.outdoor_features.join(",");
+  } else if (typeof filters.outdoor_features === "string" && filters.outdoor_features.trim()) {
+    cleanedFilters.outdoor_features = filters.outdoor_features.trim();
+  }
   (
     [
       "search",
@@ -167,6 +187,8 @@ export const getAllProperty = async (
       "bathrooms",
       "garages",
       "balcony",
+      "pets_allowed",
+      "disability_friendly",
       "type",
       "location",
       "sort",
@@ -216,13 +238,16 @@ export const getAllPropertyCMS = async (
     garages?: string;
     balcony?: string;
     amenities?: any;
+    pets_allowed?: string;
+    disability_friendly?: string;
+    accessibility?: string | string[];
+    interior_features?: string | string[];
+    outdoor_features?: string | string[];
     type?: string;
     location?: string;
     sort?: string;
     sort_by_price?: string;
     property_type?: string;
-    outdoor_features?: string;
-    interior_features?: string;
   } = {},
 ) => {
   const { page, limit, ...filters } = params;
@@ -240,6 +265,21 @@ export const getAllPropertyCMS = async (
   ) {
     cleanedFilters.amenities = filters.amenities.trim();
   }
+  if (Array.isArray(filters.accessibility) && filters.accessibility.length > 0) {
+    cleanedFilters.accessibility = filters.accessibility.join(",");
+  } else if (typeof filters.accessibility === "string" && filters.accessibility.trim()) {
+    cleanedFilters.accessibility = filters.accessibility.trim();
+  }
+  if (Array.isArray(filters.interior_features) && filters.interior_features.length > 0) {
+    cleanedFilters.interior_features = filters.interior_features.join(",");
+  } else if (typeof filters.interior_features === "string" && filters.interior_features.trim()) {
+    cleanedFilters.interior_features = filters.interior_features.trim();
+  }
+  if (Array.isArray(filters.outdoor_features) && filters.outdoor_features.length > 0) {
+    cleanedFilters.outdoor_features = filters.outdoor_features.join(",");
+  } else if (typeof filters.outdoor_features === "string" && filters.outdoor_features.trim()) {
+    cleanedFilters.outdoor_features = filters.outdoor_features.trim();
+  }
   (
     [
       "search",
@@ -251,6 +291,8 @@ export const getAllPropertyCMS = async (
       "bathrooms",
       "garages",
       "balcony",
+      "pets_allowed",
+      "disability_friendly",
       "type",
       "location",
       "sort",

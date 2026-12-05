@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminPropertyListApi, adminVerifyPropertyApi } from "../../actions/property";
+import {
+  adminPropertyListApi,
+  adminVerifyPropertyApi,
+} from "../../actions/property";
 import { Button } from "../ui/button";
 import { toast } from "../../custom-hooks/use-toast";
 import { useSheet } from "../../context/sheetProvider";
@@ -90,14 +93,19 @@ export default function PropertyApprovals() {
     onError: (err: any) => {
       toast({
         title: "Update Failed",
-        description: err?.response?.data?.message || "Could not update property status.",
+        description:
+          err?.response?.data?.message || "Could not update property status.",
         variant: "error",
       });
     },
   });
 
   const properties: any[] = data?.result?.data || [];
-  const pagination = data?.result?.pagination || { total: 0, page: 1, totalPages: 1 };
+  const pagination = data?.result?.pagination || {
+    total: 0,
+    page: 1,
+    totalPages: 1,
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +140,8 @@ export default function PropertyApprovals() {
             Property Approvals &amp; Verification
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Accept or reject submitted properties. Only approved properties are visible to renters.
+            Accept or reject submitted properties. Only approved properties are
+            visible to renters.
           </p>
         </div>
 
@@ -200,15 +209,28 @@ export default function PropertyApprovals() {
                 {properties.map((property) => {
                   const basic = property?.property_details?.basic || {};
                   const rent = property?.property_details?.rent_details || {};
-                  const owner = property?.created_by || property?.property_owner || {};
-                  const images = property?.property_details?.documents?.images || [];
+                  const owner =
+                    property?.property_owner || property?.created_by || {};
+                  const images =
+                    property?.property_details?.documents?.images || [];
                   const thumb = images[0]?.url || IMAGES.villa_image;
                   const weeklyRent =
                     rent?.weekly_rent_price || rent?.monthly_rent_price || 0;
-                  const statusKey = String(property?.status || "SUBMITTED").toUpperCase();
-                  const statusMeta = STATUS_META[statusKey] || STATUS_META.SUBMITTED;
+                  const statusKey = String(
+                    property?.status || "SUBMITTED",
+                  ).toUpperCase();
+                  const statusMeta =
+                    STATUS_META[statusKey] || STATUS_META.SUBMITTED;
                   const ownerName =
-                    [owner?.first_name, owner?.last_name].filter(Boolean).join(" ") ||
+                    [owner?.first_name, owner?.middle_name, owner?.last_name]
+                      .filter(Boolean)
+                      .join(" ") ||
+                    [
+                      property?.created_by?.first_name,
+                      property?.created_by?.last_name,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") ||
                     owner?.name ||
                     "Landlord";
 
@@ -218,29 +240,44 @@ export default function PropertyApprovals() {
                         <div className="flex items-center gap-3">
                           <img
                             src={thumb}
-                            alt={basic?.property_name || "Property"}
+                            alt={
+                              basic?.listing_headline ||
+                              basic?.property_name ||
+                              "Property"
+                            }
                             className="w-14 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold text-slate-900 truncate max-w-[240px]">
-                              {basic?.property_name || "Untitled Property"}
+                              {basic?.listing_headline ||
+                                basic?.property_name ||
+                                "Untitled Property"}
                             </div>
                             <div className="text-xs text-slate-500 flex items-center gap-1 truncate max-w-[260px]">
                               <MapPin className="w-3 h-3 shrink-0" />
-                              {basic?.full_address || basic?.subrup || "Address not provided"}
+                              {basic?.full_address ||
+                                basic?.subrup ||
+                                "Address not provided"}
                             </div>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-800">{ownerName}</div>
-                        <div className="text-xs text-slate-500">{owner?.email || "—"}</div>
+                        <div className="font-medium text-slate-800">
+                          {ownerName}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {owner?.email || "—"}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">
                         ${Number(weeklyRent || 0).toLocaleString()}
-                        <span className="text-xs font-normal text-slate-500"> /week</span>
+                        <span className="text-xs font-normal text-slate-500">
+                          {" "}
+                          /week
+                        </span>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -249,14 +286,15 @@ export default function PropertyApprovals() {
                         >
                           {statusMeta.label}
                         </span>
-                        {statusKey === "REJECTED" && property?.rejection_reason && (
-                          <div
-                            className="text-xs text-rose-600 mt-1 max-w-[220px] truncate"
-                            title={property.rejection_reason}
-                          >
-                            Reason: {property.rejection_reason}
-                          </div>
-                        )}
+                        {statusKey === "REJECTED" &&
+                          property?.rejection_reason && (
+                            <div
+                              className="text-xs text-rose-600 mt-1 max-w-[220px] truncate"
+                              title={property.rejection_reason}
+                            >
+                              Reason: {property.rejection_reason}
+                            </div>
+                          )}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -337,8 +375,12 @@ export default function PropertyApprovals() {
           </div>
 
           <span className="text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/90 border border-slate-200/60 px-4 py-1.5 rounded-full shadow-2xs">
-            Page <span className="text-slate-900 font-bold">{pagination.page}</span> of{" "}
-            <span className="text-slate-900 font-bold">{pagination.totalPages}</span>
+            Page{" "}
+            <span className="text-slate-900 font-bold">{pagination.page}</span>{" "}
+            of{" "}
+            <span className="text-slate-900 font-bold">
+              {pagination.totalPages}
+            </span>
           </span>
 
           <div className="w-28 flex justify-end">
@@ -346,7 +388,9 @@ export default function PropertyApprovals() {
               variant="outline"
               size="sm"
               disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              onClick={() =>
+                setPage((p) => Math.min(pagination.totalPages, p + 1))
+              }
               className="rounded-full border-slate-200 hover:border-slate-300 font-semibold text-xs text-slate-700 px-4 py-1.5 h-9 transition-all flex items-center gap-1.5 shadow-2xs bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               Next
@@ -385,9 +429,11 @@ export default function PropertyApprovals() {
             <p className="text-sm text-slate-600">
               Please provide a reason for rejecting{" "}
               <span className="font-semibold text-slate-800">
-                {rejectTarget?.property_details?.basic?.property_name || "this property"}
+                {rejectTarget?.property_details?.basic?.property_name ||
+                  "this property"}
               </span>
-              . The landlord will be notified to update and resubmit it for review.
+              . The landlord will be notified to update and resubmit it for
+              review.
             </p>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1.5">

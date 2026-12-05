@@ -1,7 +1,8 @@
-import { ArrowLeft, Calendar, Loader, MapPin } from "lucide-react";
+import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, Loader, MapPin, MessageSquare } from "lucide-react";
 import { IMAGES } from "../../../../src/assets";
 import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "../../ui/card";
+import { Button } from "../../ui/button";
 import ToggleButton from "../../ChildComponent/ToggleButton";
 import Icon from "../../icons/icon";
 import DropDown from "../../ui/dropDown";
@@ -82,7 +83,8 @@ const PostDetails: React.FC = () => {
     }, [property, postDetails, postRequestList]);
 
 
-    const totalPages = pagination?.totalPages;
+    const totalPages = Math.max(1, Number(pagination?.totalPages ?? pagination?.total_pages ?? 1));
+    const approvedList = list.filter((p: any) => p.status === "APPROVED");
     const handleNextPage = () => {
         if (currentPage < totalPages) {
             setCurrentPage((prev) => prev + 1);
@@ -346,12 +348,17 @@ const PostDetails: React.FC = () => {
                             </div>
                         </Card>
                         <hr />
-                        <div className="flex px-2">
-                            <div className="w-3/5 py-3">
-                                <div className="flex items-center justify-between mb-2 px-2">
-                                    <h2 className="font-semibold text-gray-900 text-xl mb-2">Available Property</h2>
+                        <div className="flex flex-col lg:flex-row gap-6 pt-4">
+                            <div className="w-full lg:w-3/5 space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="font-bold text-slate-900 text-lg sm:text-xl">Available Property</h2>
+                                        <span className="bg-blue-50 text-blue-700 font-bold text-xs px-2.5 py-0.5 rounded-full border border-blue-200/60">
+                                            {approvedList.length}
+                                        </span>
+                                    </div>
                                     <Select defaultValue="default">
-                                        <SelectTrigger className="w-40">
+                                        <SelectTrigger className="w-44 h-9 rounded-xl border-slate-200 bg-white text-xs">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent className="bg-white">
@@ -368,52 +375,92 @@ const PostDetails: React.FC = () => {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="grid grid-cols-3">
-                                    {list.map((property: any, index: number) => (
-                                        property.status === "APPROVED" && (
-                                            <div
-                                                key={property._id}
-                                                className="px-2 col-span-1 mb-5"
-                                            >
+
+                                {approvedList.length > 0 ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                                        {approvedList.map((property: any) => (
+                                            <div key={property._id}>
                                                 <Property
                                                     id={property?._id}
                                                     property={property}
-                                                // onCardClick={() => handleCardClick(property._id)}
                                                 />
                                             </div>
-                                        )
-                                    ))}
-                                </div>
-                                <div className="flex justify-between mt-4">
-                                    <button onClick={handlePreviousPage} disabled={currentPage === 1} className="bg-gray-300 p-2 rounded">
-                                        Previous
-                                    </button>
-                                    <span>Page {currentPage} of {totalPages}</span>
-                                    <button onClick={handleNextPage} disabled={currentPage === totalPages} className="bg-gray-300 p-2 rounded">
-                                        Next
-                                    </button>
-                                </div>
-                            </div>
-                            <div className="w-2/5 px-2 py-3">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <h4 className="text-lg">Responses</h4>
-                                    {requestList?.length > 0 && (
-                                        <p className="bg-active text-white rounded-full px-1">{requestList?.length > 0 ? requestList?.length : 0}</p>
-                                    )}
-                                </div>
-                                {requestList?.length > 0 ? (
-                                    <div className="bg-[#BED7FF33] p-2 rounded-lg space-y-4 min-h-[70vh] max-h-[70vh] overflow-y-auto thin-scrollbar  scrollbar-hidden">
-                                        {requestList?.map((property: any, index: number) => (
-                                            <PostRequest type={false} property={property} id={property?._id} />
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="bg-[#BED7FF33] p-2 rounded-lg space-y-4 min-h-[70vh] max-h-[70vh] overflow-y-auto thin-scrollbar  scrollbar-hidden">
-                                        <div className="flex items-center justify-center mt-20">
-                                            <p>No Response Found</p>
+                                    <div className="bg-slate-50/70 rounded-2xl border border-slate-200/70 p-10 text-center text-sm text-slate-500">
+                                        No matching approved properties available yet.
+                                    </div>
+                                )}
+
+                                {totalPages > 1 && (
+                                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between w-full">
+                                        <div className="w-28 flex justify-start">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={currentPage <= 1}
+                                                onClick={handlePreviousPage}
+                                                className="rounded-full border-slate-200 hover:border-slate-300 font-semibold text-xs text-slate-700 px-4 py-1.5 h-9 transition-all flex items-center gap-1.5 shadow-2xs bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                            >
+                                                <ChevronLeft className="w-4 h-4" />
+                                                Previous
+                                            </Button>
+                                        </div>
+
+                                        <span className="text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/90 border border-slate-200/60 px-4 py-1.5 rounded-full shadow-2xs">
+                                            Page <span className="text-slate-900 font-bold">{currentPage}</span> of{" "}
+                                            <span className="text-slate-900 font-bold">{totalPages}</span>
+                                        </span>
+
+                                        <div className="w-28 flex justify-end">
+                                            {currentPage < totalPages && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={handleNextPage}
+                                                    className="rounded-full border-slate-200 hover:border-slate-300 font-semibold text-xs text-slate-700 px-4 py-1.5 h-9 transition-all flex items-center gap-1.5 shadow-2xs bg-white cursor-pointer"
+                                                >
+                                                    Next
+                                                    <ChevronRight className="w-4 h-4" />
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
                                 )}
+                            </div>
+
+                            <div className="w-full lg:w-2/5">
+                                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                                        <div className="flex items-center gap-2">
+                                            <h4 className="font-bold text-slate-900 text-base">Responses</h4>
+                                            <span className="bg-slate-100 text-slate-700 font-semibold text-xs px-2 py-0.5 rounded-full">
+                                                {requestList?.length || 0}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {requestList?.length > 0 ? (
+                                        <div className="space-y-3 max-h-[65vh] overflow-y-auto thin-scrollbar pr-1">
+                                            {requestList?.map((property: any, index: number) => (
+                                                <PostRequest key={property?._id || index} type={false} property={property} id={property?._id} />
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-xl bg-slate-50/80 border border-dashed border-slate-200 py-16 px-6 flex flex-col items-center justify-center text-center gap-2.5">
+                                            <div className="w-11 h-11 rounded-full bg-blue-50 text-[#2B52BA] flex items-center justify-center">
+                                                <MessageSquare className="w-5 h-5" />
+                                            </div>
+                                            <p className="text-sm font-semibold text-slate-800">No responses yet</p>
+                                            <p className="text-xs text-slate-500 max-w-xs">
+                                                When a landlord or property manager sends an invitation for this brief, it will appear here.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>

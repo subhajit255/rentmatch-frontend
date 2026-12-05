@@ -27,8 +27,22 @@ const defaultPostPayload = {
   bathrooms: "",
   bedrooms: "",
   balcony: "",
+  pets_allowed: "",
+  disability_friendly: "",
+  accessibility: [] as string[],
   amenities: ["Car Parking"],
 };
+
+const ACCESSIBILITY_FILTER_OPTIONS = [
+  "Step-free entry",
+  "Wide doorways",
+  "Accessible bathroom",
+  "Roll-in shower",
+  "Lift access",
+  "Accessible parking",
+  "Handrails",
+  "Level thresholds",
+];
 
 type CreatePostType = typeof defaultPostPayload & {
   amenities: string[] | string;
@@ -53,14 +67,19 @@ const AdvanceSearchModal = ({
   const appliedFilter = parameters?.initialFilter ?? {};
 
   const initialValues: CreatePostType = {
-    start_price: appliedFilter.start_price ?? "",
-    end_price: appliedFilter.end_price ?? "5500",
-    start_size: appliedFilter.start_size ?? "0",
-    end_size: appliedFilter.end_size ?? "1000",
+    start_price: appliedFilter.start_price && appliedFilter.start_price !== "0" ? appliedFilter.start_price : "0",
+    end_price: appliedFilter.end_price && appliedFilter.end_price !== "0" ? appliedFilter.end_price : "5500",
+    start_size: appliedFilter.start_size && appliedFilter.start_size !== "0" ? appliedFilter.start_size : "0",
+    end_size: appliedFilter.end_size && appliedFilter.end_size !== "0" ? appliedFilter.end_size : "2000",
     garages: appliedFilter.garages ?? "",
     bathrooms: appliedFilter.bathrooms ?? "",
     bedrooms: appliedFilter.bedrooms ?? "",
     balcony: appliedFilter.balcony ?? "",
+    pets_allowed: appliedFilter.pets_allowed ?? "",
+    disability_friendly: appliedFilter.disability_friendly ?? "",
+    accessibility: Array.isArray(appliedFilter.accessibility)
+      ? [...appliedFilter.accessibility]
+      : [],
     amenities: Array.isArray(initialFilter?.amenities)
       ? [...initialFilter.amenities]
       : [],
@@ -106,13 +125,34 @@ const AdvanceSearchModal = ({
       bathrooms: "",
       bedrooms: "",
       balcony: "",
+      pets_allowed: "",
+      disability_friendly: "",
+      accessibility: [],
       amenities: [],
     });
   };
 
   const handleSubmit = () => {
-    // You can add minimal validation here if needed
-    parameters.onApply(myPostPayload);
+    const cleanedPayload = {
+      ...myPostPayload,
+      start_price:
+        myPostPayload.start_price === "0" && myPostPayload.end_price === "5500"
+          ? ""
+          : myPostPayload.start_price,
+      end_price:
+        myPostPayload.start_price === "0" && myPostPayload.end_price === "5500"
+          ? ""
+          : myPostPayload.end_price,
+      start_size:
+        myPostPayload.start_size === "0" && myPostPayload.end_size === "2000"
+          ? ""
+          : myPostPayload.start_size,
+      end_size:
+        myPostPayload.start_size === "0" && myPostPayload.end_size === "2000"
+          ? ""
+          : myPostPayload.end_size,
+    };
+    parameters.onApply(cleanedPayload);
     closeSheet();
   };
   return (
@@ -175,17 +215,17 @@ const AdvanceSearchModal = ({
                 </div>
               </div>
 
-              {/* Garage  */}
-              <div className="flex gap-4 w-full">
-                <div className="w-1/4">
-                  <div className="flex flex-col gap-2.5 ">
-                    <Label>Garages </Label>
+              {/* Garage, Bathrooms, Bedrooms, Balcony */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                <div className="min-w-0">
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-xs sm:text-sm font-medium">Garages</Label>
                     <Select
                       onValueChange={(val) => handleSelectChange("garages", val)}
                       value={myPostPayload?.garages}
                     >
-                      <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                        <SelectValue placeholder="Select Your Garages" />
+                      <SelectTrigger className="w-full h-11 py-0 rounded-md bg-white border-border-input shadow-none">
+                        <SelectValue placeholder="Any" />
                       </SelectTrigger>
                       <SelectContent>
                         {garages?.map((garage) => (
@@ -198,17 +238,17 @@ const AdvanceSearchModal = ({
                   </div>
                   {errors?.garages && <FormError message={errors?.garages} />}
                 </div>
-                <div className="w-1/4">
-                  <div className="flex flex-col gap-2.5 ">
-                    <Label>Bathrooms </Label>
+                <div className="min-w-0">
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-xs sm:text-sm font-medium">Bathrooms</Label>
                     <Select
                       onValueChange={(value) =>
                         handleSelectChange("bathrooms", value)
                       }
                       value={myPostPayload?.bathrooms}
                     >
-                      <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                        <SelectValue placeholder="Select Your Bathrooms" />
+                      <SelectTrigger className="w-full h-11 py-0 rounded-md bg-white border-border-input shadow-none">
+                        <SelectValue placeholder="Any" />
                       </SelectTrigger>
                       <SelectContent>
                         {bathrooms?.map((bathroom) => (
@@ -221,17 +261,17 @@ const AdvanceSearchModal = ({
                   </div>
                   {errors?.bathrooms && <FormError message={errors?.bathrooms} />}
                 </div>
-                <div className="w-1/4">
-                  <div className="flex flex-col gap-2.5 ">
-                    <Label>Bedrooms </Label>
+                <div className="min-w-0">
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-xs sm:text-sm font-medium">Bedrooms</Label>
                     <Select
                       onValueChange={(value) =>
                         handleSelectChange("bedrooms", value)
                       }
                       value={myPostPayload?.bedrooms}
                     >
-                      <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                        <SelectValue placeholder="Select Your Bedrooms" />
+                      <SelectTrigger className="w-full h-11 py-0 rounded-md bg-white border-border-input shadow-none">
+                        <SelectValue placeholder="Any" />
                       </SelectTrigger>
                       <SelectContent>
                         {bedrooms?.map((bedroom) => (
@@ -244,17 +284,17 @@ const AdvanceSearchModal = ({
                   </div>
                   {errors?.bedrooms && <FormError message={errors?.bedrooms} />}
                 </div>
-                <div className="w-1/4">
-                  <div className="flex flex-col gap-2.5">
-                    <Label>Balcony</Label>
+                <div className="min-w-0">
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-xs sm:text-sm font-medium">Balcony</Label>
                     <Select
                       onValueChange={(value) =>
                         handleSelectChange("balcony", value)
                       }
                       value={myPostPayload?.balcony}
                     >
-                      <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                        <SelectValue placeholder="Select Your Balcony" />
+                      <SelectTrigger className="w-full h-11 py-0 rounded-md bg-white border-border-input shadow-none">
+                        <SelectValue placeholder="Any" />
                       </SelectTrigger>
                       <SelectContent>
                         {balcony?.map((balconyItem) => (
@@ -273,26 +313,26 @@ const AdvanceSearchModal = ({
               </div>
 
               {/* Amenities Section */}
-              <div className="w-full flex flex-col gap-6 mt-3">
-                <h4 className="font-semibold text-lg">Amenities</h4>
+              <div className="w-full flex flex-col gap-4 mt-2">
+                <h4 className="font-semibold text-base">Amenities &amp; Features</h4>
                 {listedAminity.length === 0 ? (
-                  <div className="text-gray-500 italic">
+                  <div className="text-gray-500 italic text-sm">
                     Loading amenities or none available
                   </div>
                 ) : (
-                  /* Changed to 4 columns (lg) for better spacing */
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
                     {listedAminity.map((amenity: any) => (
-                      <div key={amenity._id} className="flex items-center gap-3">
+                      <div key={amenity._id} className="flex items-start gap-2.5 min-w-0">
                         <Checkbox
                           id={`amenity-${amenity._id}`}
+                          className="mt-0.5 shrink-0"
                           checked={myPostPayload?.amenities?.includes(amenity.slug)}
                           value={amenity.slug}
-                          onChange={(e) => handleAmemity(amenity.slug)}
+                          onChange={() => handleAmemity(amenity.slug)}
                         />
                         <Label
-                          htmlFor={`amenity-${amenity.slug}`}
-                          className="text-sm font-medium leading-none cursor-pointer"
+                          htmlFor={`amenity-${amenity._id}`}
+                          className="text-sm font-medium leading-snug cursor-pointer break-words"
                         >
                           {amenity.name}
                         </Label>
@@ -300,6 +340,76 @@ const AdvanceSearchModal = ({
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* Pets & Accessibility Filters */}
+              <div className="w-full flex flex-col gap-5 mt-3 pt-4 border-t border-slate-100">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <Label>Pets</Label>
+                    <Select
+                      value={myPostPayload.pets_allowed || "ALL"}
+                      onValueChange={(val) =>
+                        handleSelectChange("pets_allowed", val === "ALL" ? "" : val)
+                      }
+                    >
+                      <SelectTrigger className="w-full h-11 rounded-md bg-white shadow-none">
+                        <SelectValue placeholder="Any pet policy" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">Any</SelectItem>
+                        <SelectItem value="ALLOWED">Allowed</SelectItem>
+                        <SelectItem value="CASE_BY_CASE">Case-by-case</SelectItem>
+                        <SelectItem value="NOT_ALLOWED">Not allowed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-2 justify-end">
+                    <label className="flex items-center gap-2.5 cursor-pointer h-11 px-3 rounded-md border border-slate-200 bg-slate-50/70">
+                      <Checkbox
+                        id="filter-disability-friendly"
+                        checked={myPostPayload.disability_friendly === "true"}
+                        onChangeCapture={(e: any) =>
+                          setMyPostPayload((prev) => ({
+                            ...prev,
+                            disability_friendly: e.target?.checked ? "true" : "",
+                          }))
+                        }
+                      />
+                      <span className="text-sm font-medium text-slate-700">
+                        Disability-friendly home only
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <h4 className="font-semibold text-base">Accessibility features</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {ACCESSIBILITY_FILTER_OPTIONS.map((feat) => {
+                      const checked = (myPostPayload.accessibility || []).includes(feat);
+                      return (
+                        <label key={feat} className="flex items-center gap-2 cursor-pointer text-sm">
+                          <Checkbox
+                            id={`acc-filter-${feat}`}
+                            checked={checked}
+                            onChangeCapture={(e: any) => {
+                              const isChecked = Boolean(e.target?.checked);
+                              setMyPostPayload((prev) => ({
+                                ...prev,
+                                accessibility: isChecked
+                                  ? [...(prev.accessibility || []), feat]
+                                  : (prev.accessibility || []).filter((f) => f !== feat),
+                              }));
+                            }}
+                          />
+                          <span>{feat}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
 

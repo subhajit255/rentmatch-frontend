@@ -87,135 +87,135 @@ const PropertyDetails: React.FC<RentDetailsProps> = ({
   /* ----------------------- UI ----------------------- */
 
   return (
-    <div className="flex flex-col min-h-[25dvh] 2xl:min-h-[80dvh] justify-between gap-2">
-      <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Weekly Rent */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              Weekly Rent Price <Required />
-            </Label>
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Weekly Rent */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Weekly rent <Required />
+          </Label>
+          <div className="flex items-center rounded-md border border-input bg-white overflow-hidden">
+            <span className="pl-3 text-xs font-medium text-slate-500">$</span>
             <Input
               name="weekly_rent_price"
               value={rentDetails.weekly_rent_price}
               onChange={(e) => {
                 const value = e.target.value;
                 const regex = /^\d*\.?\d{0,2}$/;
-                if (value === '' || (regex.test(value) && value.length <= 10)) {
+                if (value === "" || (regex.test(value) && value.length <= 10)) {
                   handleChange(e);
-                  setErrors((prev) => ({ ...prev, weekly_rent_price: '' }))
+                  setErrors((prev) => ({ ...prev, weekly_rent_price: "" }));
                 }
               }}
-              placeholder="Enter the rent amount"
+              placeholder="Enter weekly rent"
+              className="border-0 shadow-none focus-visible:ring-0"
             />
-            {
-              errors.weekly_rent_price && (
-                <p className="text-sm text-red-500">{errors.weekly_rent_price}</p>
-              )
-            }
+            <span className="px-2.5 text-xs font-medium text-slate-500 border-l bg-slate-50 h-full flex items-center whitespace-nowrap">
+              AUD / week
+            </span>
           </div>
+          {errors.weekly_rent_price && (
+            <p className="text-xs text-red-500">{errors.weekly_rent_price}</p>
+          )}
+        </div>
 
-          {/* Bond */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              Bond <Required />
-            </Label>
+        {/* Bond */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Bond <Required />
+          </Label>
+          <div className="flex items-center rounded-md border border-input bg-white overflow-hidden">
+            <span className="pl-3 text-xs font-medium text-slate-500">$</span>
             <Input
               name="bond_or_security_deposit"
               value={rentDetails.bond_or_security_deposit}
               onChange={(e) => {
                 const value = e.target.value;
                 const regex = /^\d*\.?\d{0,2}$/;
-                if (value === '' || (regex.test(value) && value.length <= 10)) {
+                if (value === "" || (regex.test(value) && value.length <= 10)) {
                   handleChange(e);
-                  setErrors((prev) => ({ ...prev, bond_or_security_deposit: '' }))
+                  setErrors((prev) => ({ ...prev, bond_or_security_deposit: "" }));
                 }
               }}
-              placeholder="Enter the bond amount"
+              placeholder="Enter bond amount"
+              className="border-0 shadow-none focus-visible:ring-0"
             />
-            {
-              errors.bond_or_security_deposit && (
-                <p className="text-sm text-red-500">{errors.bond_or_security_deposit}</p>
-              )
-            }
+            <span className="px-2.5 text-xs font-medium text-slate-500 border-l bg-slate-50 h-full flex items-center whitespace-nowrap">
+              AUD
+            </span>
           </div>
+          <p className="text-xs text-slate-500">Check the bond limit for your state.</p>
+          {errors.bond_or_security_deposit && (
+            <p className="text-xs text-red-500">{errors.bond_or_security_deposit}</p>
+          )}
+        </div>
 
-          {/* Available From */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              Available From <Required />
-            </Label>
-
-            <div className="relative">
-              <Input
-                disabled
-                placeholder="dd/mm/yyyy"
-                value={formatDDMMYYYY(rentDetails.available_from)}
-                className="bg-white text-black" // ensuring readability when disabled
-              />
-              <button
-                type="button"
-                onClick={() => setOpenCalendar((p) => !p)}
-                className="absolute top-1/2 right-2 -translate-y-1/2"
-                aria-label="Open calendar"
-              >
-                <Icon name="Calendar" />
-              </button>
-
-              {/* Absolutely positioned calendar wrapper */}
-              {openCalendar && (
-                <div className="absolute top-full left-0 mt-2 z-50">
-                  <Calendar
-                    mode="single"
-                    selected={rentDetails.available_from ?? undefined}
-                    onSelect={handleDateSelect}
-                    className="rounded-md border shadow-md bg-white"
-                    captionLayout="dropdown"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Error message */}
-            {errors.available_from && (
-              <p className="text-sm text-red-500">{errors.available_from}</p>
+        {/* Available From */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Available from <Required />
+          </Label>
+          <div className="relative">
+            <Input
+              disabled
+              placeholder="dd/mm/yyyy"
+              value={formatDDMMYYYY(rentDetails.available_from)}
+              className="bg-white text-black"
+            />
+            <button
+              type="button"
+              onClick={() => setOpenCalendar((p) => !p)}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer"
+              aria-label="Open calendar"
+            >
+              <Icon name="Calendar" />
+            </button>
+            {openCalendar && (
+              <div className="absolute top-full left-0 mt-2 z-50">
+                <Calendar
+                  mode="single"
+                  selected={rentDetails.available_from ?? undefined}
+                  onSelect={handleDateSelect}
+                  className="rounded-md border shadow-md bg-white"
+                  captionLayout="dropdown"
+                />
+              </div>
             )}
           </div>
-
-          {/* Lease Terms */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              Lease Terms <Required />
-            </Label>
-            <Select
-              value={rentDetails.rent_details_lease_terms}
-              onValueChange={(val) =>
-                setRentDetails((prev) => ({
-                  ...prev,
-                  rent_details_lease_terms: val,
-                }))
-              }
-            >
-              <SelectTrigger className="h-12 rounded-md">
-                <SelectValue placeholder="Select" />
-              </SelectTrigger>
-              <SelectContent>
-                {[
-                  1, 3, 6, 9, 12, 15, 18, 21, 24,
-                ].map((m) => (
-                  <SelectItem key={m} value={String(m)}>
-                    {m} month{m > 1 ? "s" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {
-              errors.rent_details_lease_terms && (
-                <p className="text-sm text-red-500">{errors.rent_details_lease_terms}</p>
-              )
-            }
-          </div>
+          {errors.available_from && (
+            <p className="text-xs text-red-500">{errors.available_from}</p>
+          )}
         </div>
+      </div>
+
+      {/* Lease Terms */}
+      <div className="flex flex-col gap-2">
+        <Label>
+          Lease terms <Required />
+        </Label>
+        <Select
+          value={rentDetails.rent_details_lease_terms}
+          onValueChange={(val) =>
+            setRentDetails((prev) => ({
+              ...prev,
+              rent_details_lease_terms: val,
+            }))
+          }
+        >
+          <SelectTrigger className="h-11 rounded-md">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {[1, 3, 6, 9, 12, 15, 18, 21, 24].map((m) => (
+              <SelectItem key={m} value={String(m)}>
+                {m} month{m > 1 ? "s" : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {errors.rent_details_lease_terms && (
+          <p className="text-xs text-red-500">{errors.rent_details_lease_terms}</p>
+        )}
       </div>
     </div>
   );

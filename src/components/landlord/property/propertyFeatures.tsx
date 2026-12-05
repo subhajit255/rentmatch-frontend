@@ -39,202 +39,170 @@ const PropertyFeatures: React.FC<PropertyFeaturesProps> = ({
 
   /* ----------------------- UI ----------------------- */
 
+  const countOptions = ["0", "1", "2", "3", "4", "5", "6+"];
+
   return (
-    <div className="flex flex-col min-h-[50dvh] 2xl:min-h-[80dvh] justify-between gap-2">
-      <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-9 gap-x-3">
-          {/* Bedrooms */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              No Of Bedrooms <Required />
-            </Label>
-            <Input
-              name="no_of_bedrooms"
-              value={propertyFeatures.no_of_bedrooms}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === '' || (/^\d+$/.test(value) && value.length <= 10)) {
-                  handleChange(e);
-                  setErrors((prev) => ({ ...prev, no_of_bedrooms: '' }))
-                }
-              }}
-              placeholder="Select"
-            />
-            {
-              errors.no_of_bedrooms && (
-                <p className="text-sm text-red-500">{errors.no_of_bedrooms}</p>
-              )
-            }
-          </div>
-
-          {/* Bathrooms */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              No Of Bathrooms <Required />
-            </Label>
-            <Input
-              name="no_of_bathrooms"
-              value={propertyFeatures.no_of_bathrooms}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === '' || (/^\d+$/.test(value) && value.length <= 10)) {
-                  handleChange(e);
-                  setErrors((prev) => ({ ...prev, no_of_bathrooms: '' }))
-                }
-              }}
-              placeholder="Provide bathroom count"
-            />
-            {
-              errors.no_of_bathrooms && (
-                <p className="text-sm text-red-500">{errors.no_of_bathrooms}</p>
-              )
-            }
-          </div>
-
-          {/* Parking */}
-          {/* <div className="flex flex-col gap-3">
-            <Label>
-              Parking <Required />
-            </Label>
-            <Select
-              value={propertyFeatures.parking}
-              onValueChange={(val) =>
-              // setPropertyFeatures((prev) => ({
-              //   ...prev,
-              //   parking: val,
-              // }))
-              {
-                setPropertyFeatures((prev:any) => ({
-                  ...prev,
-                  parking: val,
-                }));
-                setErrors((prev) => ({ ...prev, parking: '' }))
-
-              }
-              }
-            >
-              <SelectTrigger className="h-12 rounded-md">
-                <SelectValue placeholder="Select" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Car spacing">Car Spacing</SelectItem>
-                <SelectItem value="Mechanical parking">
-                  Mechanical Parking
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Bedrooms */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Bedrooms <Required />
+          </Label>
+          <Select
+            value={String(propertyFeatures.no_of_bedrooms ?? "")}
+            onValueChange={(val) => {
+              setPropertyFeatures((prev: any) => ({ ...prev, no_of_bedrooms: val }));
+              setErrors((prev) => ({ ...prev, no_of_bedrooms: "" }));
+            }}
+          >
+            <SelectTrigger className="h-11 rounded-md">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              {countOptions.map((opt) => (
+                <SelectItem key={opt} value={opt.replace("+", "")}>
+                  {opt}
                 </SelectItem>
-              </SelectContent>
-            </Select>
-            {
-              errors.parking && (
-                <p className="text-sm text-red-500">{errors.parking}</p>
-              )
-            }
-          </div> */}
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.no_of_bedrooms && (
+            <p className="text-xs text-red-500">{errors.no_of_bedrooms}</p>
+          )}
+        </div>
 
-          <div className="flex flex-col gap-3">
-            <Label>
-              Parking Spaces<Required />
-            </Label>
-            <div className="relative">
-              <Input
-                type="number"
-                placeholder="Enter number of spaces"
-                className="h-12 rounded-md [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                value={propertyFeatures.parking}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPropertyFeatures((prev: any) => ({
-                    ...prev,
-                    parking: val, // Stores the number as a string (e.g., "2")
-                  }));
-                  setErrors((prev) => ({ ...prev, parking: '' }));
-                }}
-              />
-              {/* <span className="absolute top-1/2 right-2 -translate-y-1/2 px-2 border-l text-sm">
-                sqft
-              </span> */}
+        {/* Bathrooms */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Bathrooms <Required />
+          </Label>
+          <Select
+            value={String(propertyFeatures.no_of_bathrooms ?? "")}
+            onValueChange={(val) => {
+              setPropertyFeatures((prev: any) => ({ ...prev, no_of_bathrooms: val }));
+              setErrors((prev) => ({ ...prev, no_of_bathrooms: "" }));
+            }}
+          >
+            <SelectTrigger className="h-11 rounded-md">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              {countOptions.map((opt) => (
+                <SelectItem key={opt} value={opt.replace("+", "")}>
+                  {opt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.no_of_bathrooms && (
+            <p className="text-xs text-red-500">{errors.no_of_bathrooms}</p>
+          )}
+        </div>
 
-            </div>
-            {errors.parking && (
-              <p className="text-sm text-red-500">{errors.parking}</p>
-            )}
-          </div>
+        {/* Car spaces */}
+        <div className="flex flex-col gap-2">
+          <Label>
+            Car spaces <Required />
+          </Label>
+          <Select
+            value={String(propertyFeatures.parking ?? "")}
+            onValueChange={(val) => {
+              setPropertyFeatures((prev: any) => ({ ...prev, parking: val }));
+              setErrors((prev) => ({ ...prev, parking: "" }));
+            }}
+          >
+            <SelectTrigger className="h-11 rounded-md">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              {countOptions.map((opt) => (
+                <SelectItem key={opt} value={opt.replace("+", "")}>
+                  {opt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.parking && (
+            <p className="text-xs text-red-500">{errors.parking}</p>
+          )}
+        </div>
 
+        {/* Garage spaces */}
+        <div className="flex flex-col gap-2">
+          <Label>Garage spaces</Label>
+          <Select
+            value={String(propertyFeatures.no_of_garage ?? "")}
+            onValueChange={(val) => {
+              setPropertyFeatures((prev: any) => ({ ...prev, no_of_garage: val }));
+              setErrors((prev) => ({ ...prev, no_of_garage: "" }));
+            }}
+          >
+            <SelectTrigger className="h-11 rounded-md">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              {countOptions.map((opt) => (
+                <SelectItem key={opt} value={opt.replace("+", "")}>
+                  {opt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.no_of_garage && (
+            <p className="text-xs text-red-500">{errors.no_of_garage}</p>
+          )}
+        </div>
+      </div>
 
-          {/* No of garage */}
-          <div className="flex flex-col gap-3">
-            <Label>
-              No Of Garage <Required />
-            </Label>
+      {/* Land Size & Floor Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex flex-col gap-2">
+          <Label>Land size</Label>
+          <div className="flex items-center rounded-md border border-input bg-white overflow-hidden">
             <Input
-              name="no_of_garage"
-              value={propertyFeatures.no_of_garage}
+              name="land_size"
+              value={propertyFeatures.land_size}
               onChange={(e) => {
                 const value = e.target.value;
-                if (value === '' || (/^\d+$/.test(value) && value.length <= 10)) {
+                if (value === "" || (/^\d+$/.test(value) && value.length <= 10)) {
                   handleChange(e);
-                  setErrors((prev) => ({ ...prev, no_of_garage: '' }))
                 }
               }}
-              placeholder="Provide garage count"
+              placeholder="e.g. 450"
+              className="border-0 shadow-none focus-visible:ring-0"
             />
-            {
-              errors.no_of_garage && (
-                <p className="text-sm text-red-500">{errors.no_of_garage}</p>
-              )
-            }
+            <span className="px-3 text-xs font-medium text-slate-500 border-l bg-slate-50 h-full flex items-center">
+              m²
+            </span>
           </div>
+          {errors.land_size && (
+            <p className="text-xs text-red-500">{errors.land_size}</p>
+          )}
+        </div>
 
-          {/* Land Size */}
-          <div className="flex flex-col gap-3">
-            <Label>Land Size</Label>
-            <div className="relative">
-              <Input
-                name="land_size"
-                value={propertyFeatures.land_size}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '' || (/^\d+$/.test(value) && value.length <= 10)) {
-                    handleChange(e);
-                  }
-                }}
-                placeholder="Select"
-              />
-              <span className="absolute top-1/2 right-2 -translate-y-1/2 px-2 border-l text-sm">
-                sqft
-              </span>
-            </div>
-            {
-              errors.land_size && (
-                <p className="text-sm text-red-500">{errors.land_size}</p>
-              )
-            }
+        <div className="flex flex-col gap-2">
+          <Label>Floor area</Label>
+          <div className="flex items-center rounded-md border border-input bg-white overflow-hidden">
+            <Input
+              name="floor_area"
+              value={propertyFeatures.floor_area}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "" || (/^\d+$/.test(value) && value.length <= 10)) {
+                  handleChange(e);
+                }
+              }}
+              placeholder="e.g. 120"
+              className="border-0 shadow-none focus-visible:ring-0"
+            />
+            <span className="px-3 text-xs font-medium text-slate-500 border-l bg-slate-50 h-full flex items-center">
+              m²
+            </span>
           </div>
-
-          {/* Floor Area */}
-          <div className="flex flex-col gap-3">
-            <Label>Floor Area</Label>
-            <div className="relative">
-              <Input
-                name="floor_area"
-                value={propertyFeatures.floor_area}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '' || (/^\d+$/.test(value) && value.length <= 10)) {
-                    handleChange(e);
-                  }
-                }}
-                placeholder="Select"
-              />
-              <span className="absolute top-1/2 right-2 -translate-y-1/2 px-2 border-l text-sm">
-                sqft
-              </span>
-            </div>
-            {
-              errors.floor_area && (
-                <p className="text-sm text-red-500">{errors.floor_area}</p>
-              )
-            }
-          </div>
+          {errors.floor_area && (
+            <p className="text-xs text-red-500">{errors.floor_area}</p>
+          )}
         </div>
       </div>
     </div>

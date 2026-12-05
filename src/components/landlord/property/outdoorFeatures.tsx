@@ -87,21 +87,18 @@ const OutdoorFeatures: React.FC<OutdoorFeaturesProps> = ({
     ?.data?.filter((item: any) => item.is_active !== false) ?? [];
 
   return (
-    <div className="flex flex-col min-h-[50dvh] 2xl:min-h-[80dvh] justify-between gap-2">
-      <div className="flex flex-col gap-9">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {/* Outdoor Features */}
-        <div className="flex flex-col gap-3">
-          <Label>
-            Outdoor Features <Required />
-            {
-              errors?.features && (
-                <p className="text-sm text-red-500">{errors?.features}</p>
-              )
-            }
+        <div className="flex flex-col gap-2.5">
+          <Label className="text-sm font-medium text-slate-800">
+            Outdoor spaces
+            {errors?.features && (
+              <p className="text-xs text-red-500 mt-1">{errors?.features}</p>
+            )}
           </Label>
 
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
              {activeOF.map((item: any) => {
               const value = item.slug || item.name; // ← prefer slug if available
               const checked = outdoorPayload.features?.includes(value) ?? false;
@@ -125,17 +122,17 @@ const OutdoorFeatures: React.FC<OutdoorFeaturesProps> = ({
         </div>
 
         {/* Outdoor Entertaining Area */}
-        <div className="flex flex-col gap-3">
-          <Label>
-            Outdoor Entertaining Area <Required />
+        <div className="flex flex-col gap-2.5">
+          <Label className="text-sm font-medium text-slate-800">
+            Entertaining
             {errors?.outdoor_entering_area && (
-              <p className="text-sm text-red-500">
+              <p className="text-xs text-red-500 mt-1">
                 {errors.outdoor_entering_area}
               </p>
             )}
           </Label>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {activeODE.map((item: any) => {
               const value = item.slug || item.name;
               const checked = outdoorPayload.outdoor_entering_area?.includes(value) ?? false;

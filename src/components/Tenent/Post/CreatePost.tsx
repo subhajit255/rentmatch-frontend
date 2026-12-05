@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { ArrowRight, MapPin, X } from "lucide-react";
+import { Autocomplete, GoogleMap, MarkerF, CircleF } from "@react-google-maps/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../../ui/button";
 import { Label } from "../../ui/label";
 import { Input } from "../../ui/input";
 import { Textarea } from "../../ui/textarea";
-import { Checkbox } from "../../ui/checkbox";
-import Icon from "../../icons/icon";
-
 import {
   Select,
   SelectContent,
@@ -13,774 +14,1271 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/select";
-import { Slider } from "../../ui/slider";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useGoogleMaps } from "../../../context/GoogleMapsProvider";
+import { useAuth } from "../../../context/AuthContext";
 import { getPropertyTypeList } from "../../../actions/propertyMaster";
-import { toast } from "../../../custom-hooks/use-toast";
 import { addMyPostApi, updateMyPostApi } from "../../../actions/myPost";
-import { useLocation, useNavigate, Link } from "react-router-dom";
 import { createMyPostSchema } from "../../../schemas/tenant";
+import { toast } from "../../../custom-hooks/use-toast";
 import { FormError } from "../../errors";
-import {
-  balcony,
-  bathrooms,
-  bedrooms,
-  garages,
-  about_you,
-  employment_status,
-  pets,
-  smoking_preference,
-} from "../../../constants/property";
-import { ArrowLeft } from "lucide-react";
-import { getMasterDataProperty } from "../../../actions/property";
-import { Calendar } from "../../ui/calander";
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 
-// const move_in_requirements = [
-//   { id: 1, title: "Less than 15 days", value: "less_than_15_days" }, //Less than 15 days
-//   { id: 2, title: "Within a month", value: "within_a_month" },
-//   { id: 3, title: "1-2 months", value: "1_2_months" },
-//   { id: 4, title: "2-6 months", value: "2_6_months" },
-//   { id: 5, title: "More than 6 months", value: "more_than_6_months" },
-// ];
+type NeedLevel = "not_needed" | "preferred" | "essential";
 
-const formatDateForInput = (date: Date | string | null | undefined): string => {
-  if (!date) return "";
-  const dateObj = new Date(date);
-
-  if (isNaN(dateObj.getTime())) return "";
-
-  const dd = String(dateObj.getDate()).padStart(2, "0");
-  const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const yyyy = dateObj.getFullYear();
-
-  // <input type="date"> requires the format to be YYYY-MM-DD
-  return `${yyyy}-${mm}-${dd}`;
-};
-
-const formatDateForDisplay = (date: Date | string | null | undefined): string => {
-  if (!date) return "";
-  const dateObj = new Date(date);
-
-  if (isNaN(dateObj.getTime())) return "";
-
-  const dd = String(dateObj.getDate()).padStart(2, "0");
-  const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const yyyy = dateObj.getFullYear();
-
-  return `${dd}/${mm}/${yyyy}`;
-};
-
-const amenitiesList = [
-  "Air Condition",
-  "Cable TV",
-  "Ceiling Height",
-  "Swimming Pool",
-  "Car Parking",
-  "Gym",
-  "Garden Area",
-  "Auditorium Hall",
-  "CCTV Camera",
-  "Lift",
-  "Intercom",
+const NEED_LEVELS: Array<{ value: NeedLevel; label: string }> = [
+  { value: "not_needed", label: "Not needed" },
+  { value: "preferred", label: "Preferred" },
+  { value: "essential", label: "Essential" },
 ];
 
-const defaultPostPayload = {
-  subject: "",
-  about_post: "",
-  property_type_object_id: "",
-  move_in_requirements: "",
-  location: "",
-  rentalCityPreference: "",
-  rentalStatePreference: "",
-  start_price: "",
-  end_price: "0",
-  start_size: "0",
-  end_size: "0",
-  garages: "",
-  bathrooms: "",
-  bedrooms: "",
-  balcony: "",
-  about_you: "",
-  employment_status: "",
-  pets: "",
-  smoking_preference: "",
-  amenities: [] as string[],
+const HOME_NEED_ITEMS = [
+  { key: "air_conditioning", label: "Air conditioning", amenityLabel: "Air Conditioning" },
+  { key: "dishwasher", label: "Dishwasher", amenityLabel: "Dishwasher" },
+  { key: "internal_laundry", label: "Internal laundry", amenityLabel: "Internal Laundry" },
+  { key: "backyard_or_courtyard", label: "Backyard or courtyard", amenityLabel: "Garden/Courtyard" },
+  { key: "off_street_parking", label: "Off-street parking", amenityLabel: "Parking" },
+  { key: "fully_fenced_yard", label: "Fully fenced yard", amenityLabel: "Fully Fenced Yard" },
+] as const;
+
+const ACCESSIBILITY_ITEMS = [
+  { key: "step_free_entry", label: "Step-free entry", amenityLabel: "Step-free entry" },
+  { key: "wide_doorways", label: "Wide doorways", amenityLabel: "Wide doorways" },
+  { key: "accessible_bathroom", label: "Accessible bathroom", amenityLabel: "Accessible bathroom" },
+  { key: "lift_access", label: "Lift access", amenityLabel: "Lift Access" },
+  { key: "accessible_parking", label: "Accessible parking", amenityLabel: "Accessible parking" },
+  { key: "handrails", label: "Handrails", amenityLabel: "Handrails" },
+] as const;
+
+const LEASE_TERM_OPTIONS = ["6 months", "12 months", "18 months", "24 months", "Flexible"];
+const RADIUS_OPTIONS = [
+  { value: 2, label: "Within 2 km" },
+  { value: 5, label: "Within 5 km" },
+  { value: 10, label: "Within 10 km" },
+  { value: 15, label: "Within 15 km" },
+  { value: 25, label: "Within 25 km" },
+  { value: 50, label: "Within 50 km" },
+];
+const FLEXIBILITY_OPTIONS = ["Exact dates", "A little flexible", "Very flexible"];
+const PET_OPTIONS = [
+  "No pets",
+  "One small dog",
+  "Dog",
+  "Cat",
+  "Dog & Cat",
+  "Other",
+];
+const SMOKING_OPTIONS = ["Non-smoker", "Outside only", "Smoker"];
+const FURNISHING_OPTIONS = ["Unfurnished", "Partly furnished", "Furnished"];
+
+const DEFAULT_CENTER = { lat: -33.8688, lng: 151.2093 }; // Sydney, AU
+
+const defaultHomeNeeds: Record<string, NeedLevel> = {
+  air_conditioning: "not_needed",
+  dishwasher: "not_needed",
+  internal_laundry: "not_needed",
+  backyard_or_courtyard: "not_needed",
+  off_street_parking: "not_needed",
+  fully_fenced_yard: "not_needed",
 };
 
-type CreatePostType = typeof defaultPostPayload & {
-  amenities: string[] | string;
-} & { _id?: string };
+const defaultAccessibilityNeeds: Record<string, NeedLevel> = {
+  step_free_entry: "not_needed",
+  wide_doorways: "not_needed",
+  accessible_bathroom: "not_needed",
+  lift_access: "not_needed",
+  accessible_parking: "not_needed",
+  handrails: "not_needed",
+};
+
+const formatDateInput = (val?: string | Date | null) => {
+  if (!val) return "";
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  // Handle DD-MM-YYYY legacy strings
+  const ddmmyyyy = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (ddmmyyyy) return `${ddmmyyyy[3]}-${ddmmyyyy[2]}-${ddmmyyyy[1]}`;
+  const d = new Date(str);
+  if (isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
+};
+
+const formatDisplayDate = (val?: string) => {
+  if (!val) return "—";
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return val;
+  return d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+};
+
+type SuburbPin = {
+  label: string;
+  lat: number;
+  lng: number;
+};
 
 const CreatePost = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [myPostPayload, setMyPostPayload] =
-    useState<CreatePostType>(defaultPostPayload);
-  const [errors, setErrors] = useState<CreatePostType>(defaultPostPayload);
-  const [openCalendar, setOpenCalendar] = useState(false);
-  const state: CreatePostType & { id?: string } = location.state || {};
+  const { user } = useAuth();
+  const { isLoaded: mapsLoaded } = useGoogleMaps();
 
-  const {
-    data: masterData,
-    isLoading: isMasterLoading,
-    isError: isMasterError,
-  } = useQuery({
-    queryKey: ["masterPropertyData"],
-    queryFn: getMasterDataProperty,
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: false,
+  const state: any = location.state || {};
+  const isEditMode = Boolean(state?._id);
+
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const [suburbInput, setSuburbInput] = useState("");
+  const [suburbPins, setSuburbPins] = useState<SuburbPin[]>([]);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(DEFAULT_CENTER);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const [form, setForm] = useState({
+    subject: "",
+    about_post: "",
+    property_type_object_id: "",
+    lease_term: "12 months",
+    start_price: "",
+    end_price: "",
+    bedrooms: "",
+    bathrooms: "",
+    garages: "",
+    adults: "2",
+    children: "0",
+    preferred_suburbs: [] as string[],
+    search_radius_km: 5,
+    latitude: "",
+    longitude: "",
+    move_in_from: "",
+    move_in_by: "",
+    move_in_flexibility: "A little flexible",
+    pets: "No pets",
+    smoking_preference: "Non-smoker",
+    furnishing: "Unfurnished",
+    home_needs: { ...defaultHomeNeeds },
+    requires_disability_friendly_home: false,
+    accessibility_needs: { ...defaultAccessibilityNeeds },
+    share_accessibility_consent: false,
+    privacy_consent: false,
   });
 
-  const amenities = masterData?.result?.amenities?.[0]?.data ?? [];
-
+  // Hydrate when editing existing post or draft
   useEffect(() => {
-    if (state && state?._id)
-      setMyPostPayload({ ...defaultPostPayload, ...state });
-  }, [state]);
+    if (!state?._id) return;
 
-  const { data: propertyTypes, isLoading } = useQuery({
+    const existingSuburbs: string[] = Array.isArray(state.preferred_suburbs) && state.preferred_suburbs.length
+      ? state.preferred_suburbs
+      : state.location
+      ? [state.location]
+      : [];
+
+    const existingHomeNeeds = { ...defaultHomeNeeds, ...(state.home_needs || {}) };
+    // Derive from legacy amenities if home_needs wasn't stored
+    if (!state.home_needs && Array.isArray(state.amenities)) {
+      HOME_NEED_ITEMS.forEach((item) => {
+        if (state.amenities.includes(item.amenityLabel)) {
+          existingHomeNeeds[item.key] = "preferred";
+        }
+      });
+    }
+
+    const existingAccessibility = { ...defaultAccessibilityNeeds, ...(state.accessibility_needs || {}) };
+    if (!state.accessibility_needs && Array.isArray(state.amenities)) {
+      ACCESSIBILITY_ITEMS.forEach((item) => {
+        if (state.amenities.includes(item.amenityLabel)) {
+          existingAccessibility[item.key] = "preferred";
+        }
+      });
+    }
+
+    const lat = Number(state.latitude);
+    const lng = Number(state.longitude);
+    if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+      setMapCenter({ lat, lng });
+      if (existingSuburbs[0]) {
+        setSuburbPins([{ label: existingSuburbs[0], lat, lng }]);
+      }
+    }
+
+    setForm({
+      subject: state.subject || "",
+      about_post: state.about_post || "",
+      property_type_object_id:
+        state.property_type_object_id?._id || state.property_type_object_id || "",
+      lease_term: state.lease_term || "12 months",
+      start_price: state.start_price != null ? String(state.start_price) : "",
+      end_price: state.end_price != null ? String(state.end_price) : "",
+      bedrooms: state.bedrooms != null ? String(state.bedrooms) : "",
+      bathrooms: state.bathrooms != null ? String(state.bathrooms) : "",
+      garages: state.garages != null ? String(state.garages) : "",
+      adults: state.adults != null ? String(state.adults) : "2",
+      children: state.children != null ? String(state.children) : "0",
+      preferred_suburbs: existingSuburbs,
+      search_radius_km: Number(state.search_radius_km || 5),
+      latitude: state.latitude ? String(state.latitude) : "",
+      longitude: state.longitude ? String(state.longitude) : "",
+      move_in_from: formatDateInput(state.move_in_from || state.move_in_requirements),
+      move_in_by: formatDateInput(state.move_in_by),
+      move_in_flexibility: state.move_in_flexibility || "A little flexible",
+      pets: state.pets || "No pets",
+      smoking_preference: state.smoking_preference || "Non-smoker",
+      furnishing: state.furnishing || "Unfurnished",
+      home_needs: existingHomeNeeds,
+      requires_disability_friendly_home: Boolean(state.requires_disability_friendly_home),
+      accessibility_needs: existingAccessibility,
+      share_accessibility_consent: Boolean(state.share_accessibility_consent),
+      privacy_consent: Boolean(state.privacy_consent),
+    });
+  }, [state?._id]);
+
+  // Geocode preferred suburbs onto the map when mapsLoaded and pins are missing
+  useEffect(() => {
+    if (!mapsLoaded || !window.google?.maps?.Geocoder || form.preferred_suburbs.length === 0) return;
+
+    const missing = form.preferred_suburbs.filter(
+      (label) => !suburbPins.some((p) => p.label.toLowerCase() === label.toLowerCase())
+    );
+    if (missing.length === 0) return;
+
+    const geocoder = new window.google.maps.Geocoder();
+    missing.forEach((label) => {
+      geocoder.geocode({ address: `${label}, Australia` }, (results, status) => {
+        if (status === "OK" && results?.[0]?.geometry?.location) {
+          const loc = results[0].geometry.location;
+          const lat = loc.lat();
+          const lng = loc.lng();
+          setSuburbPins((prev) => {
+            if (prev.some((p) => p.label.toLowerCase() === label.toLowerCase())) return prev;
+            return [...prev, { label, lat, lng }];
+          });
+          setMapCenter({ lat, lng });
+          setForm((prev) =>
+            prev.latitude
+              ? prev
+              : { ...prev, latitude: String(lat), longitude: String(lng) }
+          );
+        }
+      });
+    });
+  }, [mapsLoaded, form.preferred_suburbs]);
+
+  const { data: propertyTypes } = useQuery({
     queryKey: ["propertyType"],
     queryFn: () => getPropertyTypeList({}),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
-  const { mutate: createMyPlan, isPending } = useMutation({
+  const { mutate: createPost, isPending: isCreating } = useMutation({
     mutationFn: (payload: any) => addMyPostApi(payload),
-    onSuccess: (data) => {
+    onSuccess: (_res, variables) => {
       queryClient.invalidateQueries({ queryKey: ["myPost"] });
-      navigate("/my-posts");
       toast({
-        title: `Post Created Successfully`,
-        description: `Your post has been created successfully.`,
+        title: variables?.status === "DRAFT" ? "Draft Saved" : "Brief Published",
+        description:
+          variables?.status === "DRAFT"
+            ? "Your rental brief has been saved as a draft."
+            : "Your rental brief is now live for matching landlords.",
         variant: "success",
       });
+      navigate("/my-posts");
     },
-    onError: (error) => {
+    onError: (err: any) => {
       toast({
-        title: `Failed to Create Post`,
-        description: `An error occurred while creating the post. Please try again.`,
+        title: "Failed to Save Brief",
+        description: err?.response?.data?.message || "Please try again.",
         variant: "error",
       });
     },
   });
 
-  const { mutate: updateMyPlan, isPending: isUpdating } = useMutation({
-    mutationFn: (payload: any) => updateMyPostApi(payload, payload?._id),
-    onSuccess: (data) => {
+  const { mutate: updatePost, isPending: isUpdating } = useMutation({
+    mutationFn: (payload: any) => updateMyPostApi(payload, state._id),
+    onSuccess: (_res, variables) => {
       queryClient.invalidateQueries({ queryKey: ["myPost"] });
       queryClient.invalidateQueries({ queryKey: ["postDetails"] });
-      navigate("/my-posts");
       toast({
-        title: `Post Updated Successfully`,
-        description: `Your post has been updated successfully.`,
+        title: variables?.status === "DRAFT" ? "Draft Updated" : "Brief Published",
+        description:
+          variables?.status === "DRAFT"
+            ? "Your draft brief has been updated."
+            : "Your rental brief has been updated and published.",
         variant: "success",
       });
+      navigate("/my-posts");
     },
-    onError: (error) => {
+    onError: (err: any) => {
       toast({
-        title: `Failed to Update Post`,
-        description: `An error occurred while updating the post. Please try again.`,
+        title: "Failed to Update Brief",
+        description: err?.response?.data?.message || "Please try again.",
         variant: "error",
       });
     },
   });
 
-  const handleDateSelect = useCallback(
-    (name: string, date: Date | undefined) => {
-      setMyPostPayload((prev) => ({
+  const addSuburb = (rawLabel: string, coords?: { lat: number; lng: number }) => {
+    const label = rawLabel.trim();
+    if (!label) return;
+    setErrors((prev) => ({ ...prev, preferred_suburbs: "" }));
+    setForm((prev) => {
+      if (prev.preferred_suburbs.some((s) => s.toLowerCase() === label.toLowerCase())) {
+        return prev;
+      }
+      return {
         ...prev,
-        [name]: date ? formatDateForInput(date) : "",
-      }));
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    },
-    [],
-  );
-
-  const handleSelectChange = (name: string, value: string) => {
-    setErrors((prev) => ({ ...prev, [name]: "" }));
-    setMyPostPayload((prevPayload) => ({
-      ...prevPayload,
-      [name]: value,
-    }));
+        preferred_suburbs: [...prev.preferred_suburbs, label],
+        ...(coords
+          ? { latitude: String(coords.lat), longitude: String(coords.lng) }
+          : {}),
+      };
+    });
+    if (coords) {
+      setSuburbPins((prev) => [...prev, { label, lat: coords.lat, lng: coords.lng }]);
+      setMapCenter(coords);
+    }
+    setSuburbInput("");
   };
 
-  const handleChange = (
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    setErrors((prev) => ({ ...prev, [event?.target?.name]: "" }));
-    const { name, value } = event.target;
-    setMyPostPayload((prevPayload) => ({
-      ...prevPayload,
-      [name]: value,
+  const removeSuburb = (label: string) => {
+    setForm((prev) => ({
+      ...prev,
+      preferred_suburbs: prev.preferred_suburbs.filter((s) => s !== label),
     }));
+    setSuburbPins((prev) => prev.filter((p) => p.label !== label));
   };
 
-  const handleToggleAminities = useCallback((amenity: string) => {
-    setMyPostPayload((prevPayload) => {
-      const amenities = Array.isArray(prevPayload.amenities) ? [...prevPayload.amenities] : [];
-      if (amenities.includes(amenity)) {
-        // Remove amenity
-        const updatedAmenities = amenities.filter((a) => a !== amenity);
-        return { ...prevPayload, amenities: updatedAmenities };
-      } else {
-        // Add amenity
-        return { ...prevPayload, amenities: [...amenities, amenity] };
+  const handlePlaceChanged = () => {
+    const place = autocompleteRef.current?.getPlace();
+    if (!place) return;
+    const comps = place.address_components || [];
+    const locality =
+      comps.find((c) => c.types.includes("locality"))?.long_name ||
+      place.name ||
+      "";
+    const stateShort =
+      comps.find((c) => c.types.includes("administrative_area_level_1"))?.short_name ||
+      "";
+    const label = [locality, stateShort].filter(Boolean).join(" ") || place.formatted_address || "";
+    const lat = place.geometry?.location?.lat();
+    const lng = place.geometry?.location?.lng();
+    if (label) {
+      addSuburb(label, lat && lng ? { lat, lng } : undefined);
+    }
+  };
+
+  const buildPayload = (status: "ACTIVE" | "DRAFT") => {
+    // Sync active preferred/essential needs into legacy amenities array for backward compatibility
+    const syncedAmenities: string[] = [];
+    HOME_NEED_ITEMS.forEach((item) => {
+      if (form.home_needs[item.key] === "preferred" || form.home_needs[item.key] === "essential") {
+        syncedAmenities.push(item.amenityLabel);
       }
     });
-  }, []);
+    if (form.requires_disability_friendly_home) {
+      ACCESSIBILITY_ITEMS.forEach((item) => {
+        if (
+          form.accessibility_needs[item.key] === "preferred" ||
+          form.accessibility_needs[item.key] === "essential"
+        ) {
+          syncedAmenities.push(item.amenityLabel);
+        }
+      });
+    }
 
-  const AmenityItem = React.memo(({ amenity, isChecked, onToggle }: any) => {
-    return (
-      <div className="flex gap-2">
-        <Checkbox
-          id={amenity._id}
-          checked={isChecked}
-          onChange={() => onToggle(amenity.name)}
-        />
-        <Label htmlFor={amenity._id}>{amenity.name}</Label>
-      </div>
-    );
-  });
+    const primarySuburb = form.preferred_suburbs[0] || "";
+    const parts = primarySuburb.split(" ");
+    const inferredState = parts.length > 1 ? parts[parts.length - 1] : null;
 
-  const handleClearAll = () => {
-    setMyPostPayload(defaultPostPayload);
-    setErrors(defaultPostPayload);
+    return {
+      subject: form.subject.trim(),
+      about_post: form.about_post.trim(),
+      property_type_object_id: form.property_type_object_id || null,
+      lease_term: form.lease_term,
+      start_price: form.start_price ? Number(form.start_price) : 0,
+      end_price: form.end_price ? Number(form.end_price) : 0,
+      bedrooms: form.bedrooms !== "" ? Number(form.bedrooms) : 0,
+      bathrooms: form.bathrooms !== "" ? Number(form.bathrooms) : 0,
+      garages: form.garages !== "" ? Number(form.garages) : 0,
+      adults: Number(form.adults || 1),
+      children: Number(form.children || 0),
+      preferred_suburbs: form.preferred_suburbs,
+      search_radius_km: Number(form.search_radius_km || 5),
+      location: form.preferred_suburbs.join(", ") || null,
+      rentalCityPreference: primarySuburb || null,
+      rentalStatePreference: inferredState,
+      latitude: form.latitude || String(mapCenter.lat),
+      longitude: form.longitude || String(mapCenter.lng),
+      move_in_from: form.move_in_from || null,
+      move_in_by: form.move_in_by || null,
+      move_in_flexibility: form.move_in_flexibility,
+      move_in_requirements: form.move_in_from || null,
+      pets: form.pets,
+      smoking_preference: form.smoking_preference,
+      furnishing: form.furnishing,
+      home_needs: form.home_needs,
+      requires_disability_friendly_home: form.requires_disability_friendly_home,
+      accessibility_needs: form.accessibility_needs,
+      share_accessibility_consent: form.share_accessibility_consent,
+      privacy_consent: form.privacy_consent,
+      amenities: syncedAmenities,
+      status,
+    };
   };
 
-  const handleSubmit = () => {
-    const payload = {
-      ...myPostPayload,
-      start_price: myPostPayload.start_price?.toString(),
-      end_price: myPostPayload.end_price?.toString(),
-      start_size: "0",
-      end_size: "10",
-    };
-    const validation = createMyPostSchema.safeParse(payload);
-    if (!validation?.success) {
-      const fieldErrors: any = {};
-      validation?.error?.issues?.forEach((err) => {
-        const field = err.path[0];
-        fieldErrors[field as string] = err.message;
+  const handleSaveDraft = () => {
+    if (!form.subject.trim() && form.preferred_suburbs.length === 0) {
+      toast({
+        title: "Add Some Details",
+        description: "Please enter at least a brief title or preferred suburb before saving a draft.",
+        variant: "error",
       });
-      setErrors((prev) => ({
-        ...defaultPostPayload,
-        ...fieldErrors,
-      }));
       return;
     }
-    setErrors(defaultPostPayload);
-
-    const amenitiesString = Array.isArray(payload.amenities)
-      ? payload.amenities.join(",")
-      : payload.amenities;
-    if (state && state._id) {
-      return updateMyPlan({
-        ...payload,
-        _id: state._id,
-        amenities: amenitiesString,
-        garages: Number(payload.garages),
-        bathrooms: Number(payload.bathrooms),
-        bedrooms: Number(payload.bedrooms),
-        balcony: Number(payload.balcony),
-      });
-    }
-    createMyPlan({
-      ...payload,
-      amenities: amenitiesString,
-      garages: Number(payload.garages),
-      bathrooms: Number(payload.bathrooms),
-      bedrooms: Number(payload.bedrooms),
-      balcony: Number(payload.balcony),
-    });
+    const payload = buildPayload("DRAFT");
+    if (isEditMode) updatePost(payload);
+    else createPost(payload);
   };
 
+  const handlePublish = () => {
+    const parsed = createMyPostSchema.safeParse({
+      subject: form.subject,
+      about_post: form.about_post,
+      property_type_object_id: form.property_type_object_id,
+      preferred_suburbs: form.preferred_suburbs,
+      start_price: form.start_price,
+      end_price: form.end_price,
+      bedrooms: form.bedrooms,
+      move_in_from: form.move_in_from,
+      move_in_by: form.move_in_by,
+      privacy_consent: form.privacy_consent,
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      parsed.error.issues.forEach((issue) => {
+        const key = String(issue.path[0] || "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      });
+      setErrors(nextErrors);
+      toast({
+        title: "Please Check Required Fields",
+        description: Object.values(nextErrors)[0] || "Some required fields are missing.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setErrors({});
+    const payload = buildPayload("ACTIVE");
+    if (isEditMode) updatePost(payload);
+    else createPost(payload);
+  };
+
+  const renterAlias = useMemo(() => {
+    const raw = (user as any)?.user_name || "";
+    if (String(raw).toUpperCase().startsWith("RM-")) return `Renter ${raw.toUpperCase()} (alias)`;
+    const suffix = String(user?._id || user?.id || "4812").slice(-4).toUpperCase();
+    return `Renter RM-${suffix} (alias)`;
+  }, [user]);
+
+  const summaryNeeds = useMemo(() => {
+    const list: string[] = [];
+    HOME_NEED_ITEMS.forEach((item) => {
+      if (form.home_needs[item.key] !== "not_needed") {
+        list.push(item.label);
+      }
+    });
+    if (form.requires_disability_friendly_home) {
+      ACCESSIBILITY_ITEMS.forEach((item) => {
+        if (form.accessibility_needs[item.key] !== "not_needed") {
+          list.push(item.label);
+        }
+      });
+    }
+    return list;
+  }, [form.home_needs, form.accessibility_needs, form.requires_disability_friendly_home]);
+
+  const mapZoom = useMemo(() => {
+    if (form.search_radius_km <= 2) return 13;
+    if (form.search_radius_km <= 5) return 12;
+    if (form.search_radius_km <= 10) return 11;
+    if (form.search_radius_km <= 25) return 10;
+    return 9;
+  }, [form.search_radius_km]);
+
+  const isBusy = isCreating || isUpdating;
+
   return (
-    <div className="common-container">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-          Post {state && state._id ? "Edit" : "Add"}
-        </h2>
-        <Link
-          to="/my-posts"
-          className="border border-primary text-primary hover:bg-primary hover:text-white font-semibold text-xs sm:text-sm px-5 py-2 rounded-full flex items-center gap-1.5 transition-all shadow-2xs"
+    <div className="w-full px-1 sm:px-2 py-2 space-y-4">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+          {isEditMode ? "Edit post" : "Post add"}
+        </h1>
+        <Button
+          type="button"
+          onClick={() => navigate("/my-posts")}
+          className="rounded-full bg-[#2B52BA] hover:bg-[#234399] text-white text-xs font-semibold px-5 h-9 gap-1.5 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 stroke-[2]" />
+          <ArrowRight className="w-3.5 h-3.5" />
           Back
-        </Link>
+        </Button>
       </div>
-      <div className="w-full rounded-lg px-6 py-8 flex flex-col gap-7 bg-white">
+
+      {/* 1. BASICS */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <h2 className="text-lg font-bold text-[#1E3A8A]">Basics</h2>
+
         <div>
-          <div className="flex flex-col gap-2.5">
-            <Label>
-              Subject <span className="text-destructive">*</span>
+          <Label className="text-xs font-semibold text-slate-700">
+            Brief title <span className="text-rose-500">*</span>
+          </Label>
+          <Input
+            value={form.subject}
+            onChange={(e) => {
+              setErrors((p) => ({ ...p, subject: "" }));
+              setForm((p) => ({ ...p, subject: e.target.value }));
+            }}
+            placeholder="e.g. Quiet two-bedroom near the train"
+            className="mt-1.5 h-11 rounded-xl border-slate-300"
+          />
+          {errors.subject && <FormError message={errors.subject} />}
+        </div>
+
+        <div>
+          <Label className="text-xs font-semibold text-slate-700">
+            Describe what you are looking for
+          </Label>
+          <Textarea
+            rows={4}
+            value={form.about_post}
+            onChange={(e) => setForm((p) => ({ ...p, about_post: e.target.value }))}
+            placeholder="Write about your brief. Do not include your name, phone, email or links."
+            className="mt-1.5 rounded-xl border-slate-300"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Property type <span className="text-rose-500">*</span>
+            </Label>
+            <Select
+              value={form.property_type_object_id}
+              onValueChange={(v) => {
+                setErrors((p) => ({ ...p, property_type_object_id: "" }));
+                setForm((p) => ({ ...p, property_type_object_id: v }));
+              }}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                {(propertyTypes?.result || []).map((pt: any) => (
+                  <SelectItem key={pt._id} value={pt._id}>
+                    {pt.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.property_type_object_id && (
+              <FormError message={errors.property_type_object_id} />
+            )}
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Lease term</Label>
+            <Select
+              value={form.lease_term}
+              onValueChange={(v) => setForm((p) => ({ ...p, lease_term: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue placeholder="12 months" />
+              </SelectTrigger>
+              <SelectContent>
+                {LEASE_TERM_OPTIONS.map((term) => (
+                  <SelectItem key={term} value={term}>
+                    {term}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Budget from <span className="text-rose-500">*</span>
+            </Label>
+            <div className="mt-1.5 flex items-center h-11 rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#2B52BA]/20">
+              <span className="pl-3.5 pr-1.5 text-sm text-slate-400 font-medium">$</span>
+              <input
+                type="number"
+                min={0}
+                value={form.start_price}
+                onChange={(e) => {
+                  setErrors((p) => ({ ...p, start_price: "" }));
+                  setForm((p) => ({ ...p, start_price: e.target.value }));
+                }}
+                placeholder="Min per week"
+                className="flex-1 h-full text-sm text-slate-800 focus:outline-none"
+              />
+              <span className="px-3 text-xs text-slate-400 border-l border-slate-200 h-full flex items-center bg-slate-50/70">
+                AUD / week
+              </span>
+            </div>
+            {errors.start_price && <FormError message={errors.start_price} />}
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Budget to <span className="text-rose-500">*</span>
+            </Label>
+            <div className="mt-1.5 flex items-center h-11 rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#2B52BA]/20">
+              <span className="pl-3.5 pr-1.5 text-sm text-slate-400 font-medium">$</span>
+              <input
+                type="number"
+                min={0}
+                value={form.end_price}
+                onChange={(e) => {
+                  setErrors((p) => ({ ...p, end_price: "" }));
+                  setForm((p) => ({ ...p, end_price: e.target.value }));
+                }}
+                placeholder="Max per week"
+                className="flex-1 h-full text-sm text-slate-800 focus:outline-none"
+              />
+              <span className="px-3 text-xs text-slate-400 border-l border-slate-200 h-full flex items-center bg-slate-50/70">
+                AUD / week
+              </span>
+            </div>
+            {errors.end_price && <FormError message={errors.end_price} />}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Bedrooms <span className="text-rose-500">*</span>
+            </Label>
+            <Select
+              value={form.bedrooms}
+              onValueChange={(v) => {
+                setErrors((p) => ({ ...p, bedrooms: "" }));
+                setForm((p) => ({ ...p, bedrooms: v }));
+              }}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                {["0", "1", "2", "3", "4", "5", "6"].map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n === "0" ? "Studio" : n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.bedrooms && <FormError message={errors.bedrooms} />}
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Bathrooms</Label>
+            <Select
+              value={form.bathrooms}
+              onValueChange={(v) => setForm((p) => ({ ...p, bathrooms: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                {["1", "2", "3", "4", "5"].map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Parking spaces</Label>
+            <Select
+              value={form.garages}
+              onValueChange={(v) => setForm((p) => ({ ...p, garages: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                {["0", "1", "2", "3", "4"].map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Adults</Label>
+            <Select
+              value={form.adults}
+              onValueChange={(v) => setForm((p) => ({ ...p, adults: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["1", "2", "3", "4", "5", "6"].map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Children</Label>
+            <Select
+              value={form.children}
+              onValueChange={(v) => setForm((p) => ({ ...p, children: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["0", "1", "2", "3", "4", "5"].map((n) => (
+                  <SelectItem key={n} value={n}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. LOCATION */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <h2 className="text-lg font-bold text-[#1E3A8A]">Location</h2>
+
+        <div>
+          <Label className="text-xs font-semibold text-slate-700">
+            Preferred suburbs <span className="text-rose-500">*</span>
+          </Label>
+          <div className="mt-1.5">
+            {mapsLoaded ? (
+              <Autocomplete
+                onLoad={(ac) => {
+                  autocompleteRef.current = ac;
+                }}
+                onPlaceChanged={handlePlaceChanged}
+                options={{
+                  componentRestrictions: { country: "au" },
+                  types: ["(regions)"],
+                }}
+              >
+                <Input
+                  value={suburbInput}
+                  onChange={(e) => setSuburbInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && suburbInput.trim()) {
+                      e.preventDefault();
+                      addSuburb(suburbInput);
+                    }
+                  }}
+                  placeholder="Search and add suburbs..."
+                  className="h-11 rounded-xl border-slate-300"
+                />
+              </Autocomplete>
+            ) : (
+              <Input
+                value={suburbInput}
+                onChange={(e) => setSuburbInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && suburbInput.trim()) {
+                    e.preventDefault();
+                    addSuburb(suburbInput);
+                  }
+                }}
+                placeholder="Search and add suburbs... (press Enter to add)"
+                className="h-11 rounded-xl border-slate-300"
+              />
+            )}
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Australian suburbs only. Add as many as you like.
+          </p>
+          {errors.preferred_suburbs && <FormError message={errors.preferred_suburbs} />}
+
+          {form.preferred_suburbs.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {form.preferred_suburbs.map((suburb) => (
+                <span
+                  key={suburb}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FA] text-[#1E3A8A] text-xs font-semibold"
+                >
+                  {suburb}
+                  <button
+                    type="button"
+                    onClick={() => removeSuburb(suburb)}
+                    className="hover:text-rose-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <Label className="text-xs font-semibold text-slate-700">Search radius</Label>
+          <Select
+            value={String(form.search_radius_km)}
+            onValueChange={(v) => setForm((p) => ({ ...p, search_radius_km: Number(v) }))}
+          >
+            <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RADIUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={String(opt.value)}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Live Google Map confirming preferred area */}
+        <div className="rounded-xl overflow-hidden border border-slate-200 h-52 bg-slate-50">
+          {mapsLoaded ? (
+            <GoogleMap
+              mapContainerStyle={{ width: "100%", height: "100%" }}
+              center={mapCenter}
+              zoom={mapZoom}
+              onClick={(e) => {
+                const lat = e.latLng?.lat();
+                const lng = e.latLng?.lng();
+                if (lat && lng) {
+                  setMapCenter({ lat, lng });
+                  setForm((p) => ({ ...p, latitude: String(lat), longitude: String(lng) }));
+                }
+              }}
+              options={{
+                streetViewControl: false,
+                mapTypeControl: false,
+                fullscreenControl: false,
+              }}
+            >
+              {suburbPins.length > 0 ? (
+                suburbPins.map((pin) => (
+                  <MarkerF
+                    key={pin.label}
+                    position={{ lat: pin.lat, lng: pin.lng }}
+                    title={pin.label}
+                  />
+                ))
+              ) : (
+                <MarkerF position={mapCenter} />
+              )}
+              <CircleF
+                center={mapCenter}
+                radius={form.search_radius_km * 1000}
+                options={{
+                  fillColor: "#2B52BA",
+                  fillOpacity: 0.14,
+                  strokeColor: "#2B52BA",
+                  strokeOpacity: 0.6,
+                  strokeWeight: 1.5,
+                }}
+              />
+            </GoogleMap>
+          ) : (
+            <div className="w-full h-full flex items-center justify-center gap-2 text-xs text-slate-500">
+              <MapPin className="w-4 h-4 text-[#2B52BA]" />
+              Map: confirm your preferred area
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3. MOVE-IN */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <h2 className="text-lg font-bold text-[#1E3A8A]">Move-in</h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Move in from <span className="text-rose-500">*</span>
             </Label>
             <Input
-              placeholder="Enter your subject"
-              name="subject"
-              value={myPostPayload?.subject}
-              onChange={handleChange}
+              type="date"
+              value={form.move_in_from}
+              onChange={(e) => {
+                setErrors((p) => ({ ...p, move_in_from: "" }));
+                setForm((p) => ({ ...p, move_in_from: e.target.value }));
+              }}
+              className="mt-1.5 h-11 rounded-xl border-slate-300"
             />
+            <p className="text-[11px] text-slate-400 mt-1">Earliest date you can move in.</p>
+            {errors.move_in_from && <FormError message={errors.move_in_from} />}
           </div>
-          {errors?.subject && <FormError message={errors?.subject} />}
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">
+              Move in by <span className="text-rose-500">*</span>
+            </Label>
+            <Input
+              type="date"
+              min={form.move_in_from || undefined}
+              value={form.move_in_by}
+              onChange={(e) => {
+                setErrors((p) => ({ ...p, move_in_by: "" }));
+                setForm((p) => ({ ...p, move_in_by: e.target.value }));
+              }}
+              className="mt-1.5 h-11 rounded-xl border-slate-300"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">
+              Latest date. Cannot be before the first date.
+            </p>
+            {errors.move_in_by && <FormError message={errors.move_in_by} />}
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Flexibility</Label>
+            <Select
+              value={form.move_in_flexibility}
+              onValueChange={(v) => setForm((p) => ({ ...p, move_in_flexibility: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FLEXIBILITY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. HOME NEEDS */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Home needs</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Choose Essential only for things you cannot do without. Essential items filter out
+            homes that do not have them.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Pets</Label>
+            <Select
+              value={form.pets}
+              onValueChange={(v) => setForm((p) => ({ ...p, pets: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PET_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Smoking</Label>
+            <Select
+              value={form.smoking_preference}
+              onValueChange={(v) => setForm((p) => ({ ...p, smoking_preference: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SMOKING_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold text-slate-700">Furnishing</Label>
+            <Select
+              value={form.furnishing}
+              onValueChange={(v) => setForm((p) => ({ ...p, furnishing: v }))}
+            >
+              <SelectTrigger className="mt-1.5 h-11 rounded-xl border-slate-300 bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FURNISHING_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 pt-1">
+          {HOME_NEED_ITEMS.map((item) => (
+            <div key={item.key} className="flex items-center justify-between gap-3">
+              <span className="text-xs font-medium text-slate-700">{item.label}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {NEED_LEVELS.map((lvl) => {
+                  const active = form.home_needs[item.key] === lvl.value;
+                  return (
+                    <button
+                      key={lvl.value}
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({
+                          ...p,
+                          home_needs: { ...p.home_needs, [item.key]: lvl.value },
+                        }))
+                      }
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#2B52BA] text-white border-[#2B52BA]"
+                          : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                      }`}
+                    >
+                      {lvl.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. ACCESSIBILITY */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Accessibility</h2>
+          <p className="text-xs text-slate-500 mt-0.5">Optional.</p>
+        </div>
+
+        <label className="inline-flex items-center gap-3 cursor-pointer">
+          <span className="text-xs font-semibold text-slate-800">
+            I require a disability-friendly home
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={form.requires_disability_friendly_home}
+            onClick={() =>
+              setForm((p) => ({
+                ...p,
+                requires_disability_friendly_home: !p.requires_disability_friendly_home,
+              }))
+            }
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+              form.requires_disability_friendly_home ? "bg-emerald-500" : "bg-slate-300"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                form.requires_disability_friendly_home ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </label>
+
+        {form.requires_disability_friendly_home && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+              {ACCESSIBILITY_ITEMS.map((item) => (
+                <div key={item.key} className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-slate-700">{item.label}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {NEED_LEVELS.map((lvl) => {
+                      const active = form.accessibility_needs[item.key] === lvl.value;
+                      return (
+                        <button
+                          key={lvl.value}
+                          type="button"
+                          onClick={() =>
+                            setForm((p) => ({
+                              ...p,
+                              accessibility_needs: {
+                                ...p.accessibility_needs,
+                                [item.key]: lvl.value,
+                              },
+                            }))
+                          }
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#2B52BA] text-white border-[#2B52BA]"
+                              : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl bg-[#EEF2FA] border border-[#DCE4F5] p-3.5 text-xs text-slate-600 leading-relaxed">
+              We only ask about the home features you need. We never ask for a diagnosis. These
+              choices are shown to landlords as requirements, with no name or photo, and you can
+              remove them at any time in Settings.
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.share_accessibility_consent}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    share_accessibility_consent: e.target.checked,
+                  }))
+                }
+                className="h-4 w-4 rounded border-slate-300 text-[#2B52BA]"
+              />
+              I agree to share these accessibility needs as part of my brief.
+            </label>
+          </>
+        )}
+      </section>
+
+      {/* 6. REVIEW AND PUBLISH */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <h2 className="text-lg font-bold text-[#1E3A8A]">Review and publish</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl bg-[#F4F7FC] border border-[#E2E8F5] p-4 space-y-2 text-xs">
+            <div className="font-bold text-slate-900 mb-2">Providers see first</div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Name</span>
+              <span className="text-slate-600 text-right">{renterAlias}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Area</span>
+              <span className="text-slate-600 text-right">
+                {form.preferred_suburbs.length > 0
+                  ? `${form.preferred_suburbs.join(", ")} (${form.search_radius_km} km)`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Budget</span>
+              <span className="text-slate-600 text-right">
+                {form.start_price || form.end_price
+                  ? `$${form.start_price || 0} to $${form.end_price || 0} / week`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Move in</span>
+              <span className="text-slate-600 text-right">
+                {form.move_in_from || form.move_in_by
+                  ? `${formatDisplayDate(form.move_in_from)} to ${formatDisplayDate(
+                      form.move_in_by
+                    )}`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Household</span>
+              <span className="text-slate-600 text-right">
+                {form.adults} adult{Number(form.adults) === 1 ? "" : "s"}
+                {Number(form.children) > 0 ? `, ${form.children} children` : ""}
+                {form.pets && form.pets !== "No pets" ? `, ${form.pets.toLowerCase()}` : ""}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Needs</span>
+              <span className="text-slate-600 text-right">
+                {summaryNeeds.length > 0 ? summaryNeeds.join(", ") : "None specified"}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#F4F7FC] border border-[#E2E8F5] p-4 space-y-2.5 text-xs">
+            <div className="font-bold text-slate-900 mb-2">
+              Stays private until you accept an invitation
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Hidden</span>
+              <span className="text-slate-600 text-right">
+                Full name, photo, gender, email, phone
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Shared after accept</span>
+              <span className="text-slate-600 text-right">Only the details you approve</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold text-slate-700">Moderation</span>
+              <span className="text-slate-600 text-right">
+                Your brief is checked before it is shown
+              </span>
+            </div>
+          </div>
         </div>
 
         <div>
-          <div className="flex flex-col gap-2.5">
-            <Label>Describe what are you looking for ? </Label>
-            <Textarea
-              placeholder="Write about your post"
-              name="about_post"
-              value={myPostPayload?.about_post}
-              onChange={handleChange}
-              className="h-30"
+          <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.privacy_consent}
+              onChange={(e) => {
+                setErrors((p) => ({ ...p, privacy_consent: "" }));
+                setForm((p) => ({ ...p, privacy_consent: e.target.checked }));
+              }}
+              className="h-4 w-4 rounded border-slate-300 text-[#2B52BA]"
             />
-          </div>
-          {errors?.about_post && <FormError message={errors?.about_post} />}
+            I understand what providers can see and agree to the Privacy Policy.
+          </label>
+          {errors.privacy_consent && <FormError message={errors.privacy_consent} />}
         </div>
-        <div className="flex flex-col gap-6 ">
-          <div className="flex gap-4 w-full">
-            <div className="w-1/2">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Property Type </Label>
-                <Select
-                  disabled={isLoading}
-                  onValueChange={(val) =>
-                    handleSelectChange("property_type_object_id", val)
-                  }
-                  value={myPostPayload?.property_type_object_id}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select property type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {!isLoading &&
-                      propertyTypes?.result?.map((type: any) => (
-                        <SelectItem key={type?._id} value={type?._id}>
-                          {type?.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.property_type_object_id && (
-                <FormError message={errors?.property_type_object_id} />
-              )}
-            </div>
+      </section>
 
-            <div className="w-1/2">
-              <div className="flex flex-col gap-2.5">
-                <Label>Move-in Requirement</Label>
-
-                <Popover open={openCalendar} onOpenChange={setOpenCalendar}>
-                  <PopoverTrigger asChild>
-                    <div className="relative cursor-pointer">
-                      <Input
-                        type="text"
-                        placeholder="dd/mm/yyyy"
-                        value={formatDateForDisplay(myPostPayload?.move_in_requirements)}
-                        readOnly
-                        className="pr-10 cursor-pointer"
-                      />
-
-                      {/* Calendar Button */}
-                      <button
-                        type="button"
-                        className="absolute inset-y-0 right-2 flex items-center cursor-pointer"
-                        aria-label="Open calendar"
-                      >
-                        <Icon name="Calendar" />
-                      </button>
-                    </div>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={
-                        myPostPayload.move_in_requirements
-                          ? new Date(myPostPayload.move_in_requirements)
-                          : undefined
-                      }
-                      onSelect={(date) => {
-                        handleDateSelect("move_in_requirements", date);
-                        setOpenCalendar(false);
-                      }}
-                      captionLayout="dropdown"
-                    />
-                  </PopoverContent>
-                </Popover>
-
-                {/* Error */}
-                {errors.move_in_requirements && (
-                  <p className="text-sm text-red-500">
-                    {errors.move_in_requirements}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="w-full">
-            <div className="flex flex-col gap-2.5">
-              <Label>Location </Label>
-              <Input
-                name="location"
-                value={myPostPayload?.location}
-                onChange={handleChange}
-              />
-            </div>
-            {errors?.location && <FormError message={errors?.location} />}
-          </div>
-
-
-          <div className="flex flex-col gap-6 ">
-            <div className="flex gap-4 w-full">
-              <div className="w-1/2">
-                <div className="flex flex-col gap-2.5">
-                  <Label >Rental Suburb Preference </Label>
-                  <Input
-                    name="rentalCityPreference"
-                    value={myPostPayload?.rentalCityPreference}
-                    onChange={handleChange}
-                  />
-                </div>
-                {errors?.rentalCityPreference && (
-                  <FormError message={errors?.rentalCityPreference} />
-                )}
-              </div>
-
-              <div className="w-1/2">
-                <div className="flex flex-col gap-2.5">
-                  <Label >Rental State Preference </Label>
-                  <Input
-                    name="rentalStatePreference"
-                    value={myPostPayload?.rentalStatePreference}
-                    onChange={handleChange}
-                  />
-                </div>
-                {errors?.rentalStatePreference && (
-                  <FormError message={errors?.rentalStatePreference} />
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-4 w-full">
-            <div className="w-1/2">
-              <div className="flex flex-col gap-2.5">
-                <Label>
-                  Price: ${myPostPayload?.start_price} - $
-                  {myPostPayload?.end_price}
-                </Label>
-                <Slider
-                  value={[
-                    Number(myPostPayload?.start_price),
-                    Number(myPostPayload?.end_price),
-                  ]}
-                  onValueChange={(val) =>
-                    setMyPostPayload((prev) => ({
-                      ...prev,
-                      start_price: val[0].toString(),
-                      end_price: val[1].toString(),
-                    }))
-                  }
-                  min={0}
-                  max={10000}
-                  step={1}
-                />
-              </div>
-              {errors?.start_price !== "0" && errors?.start_price && (
-                <FormError message={errors?.start_price} />
-              )}
-              {errors?.end_price !== "0" && errors?.end_price && (
-                <FormError message={errors?.end_price} />
-              )}
-            </div>
-            {/* <div className="w-1/2">
-              <div className="flex flex-col gap-2.5">
-                <Label >Size: {myPostPayload?.start_size} sqm - {myPostPayload?.end_size} sqm</Label>
-                <Slider
-                  value={[Number(myPostPayload?.start_size), Number(myPostPayload?.end_size)]}
-                  onValueChange={val => setMyPostPayload(prev => ({ ...prev, start_size: val[0].toString(), end_size: val[1].toString() }))}
-                  min={0}
-                  max={2000}
-                  step={1}
-                />
-              </div>
-              {errors?.start_size !== "0" && errors?.start_size && <FormError message={errors?.start_size} />}
-              {errors?.end_size !== "0" && errors?.end_size && <FormError message={errors?.end_size} />}
-            </div> */}
-          </div>
-
-          <div className="flex gap-4 w-full">
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Garages </Label>
-                <Select
-                  onValueChange={(val) => handleSelectChange("garages", val)}
-                  value={myPostPayload?.garages}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Garages" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {garages?.map((garage) => (
-                      <SelectItem key={garage?.id} value={garage?.value}>
-                        {garage?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.garages && <FormError message={errors?.garages} />}
-            </div>
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Bathrooms </Label>
-                <Select
-                  onValueChange={(value) =>
-                    handleSelectChange("bathrooms", value)
-                  }
-                  value={myPostPayload?.bathrooms}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Bathrooms" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bathrooms?.map((bathroom) => (
-                      <SelectItem key={bathroom?.id} value={bathroom?.value}>
-                        {bathroom?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.bathrooms && <FormError message={errors?.bathrooms} />}
-            </div>
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Bedrooms </Label>
-                <Select
-                  onValueChange={(value) =>
-                    handleSelectChange("bedrooms", value)
-                  }
-                  value={myPostPayload?.bedrooms}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Bedrooms" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bedrooms?.map((bedroom) => (
-                      <SelectItem key={bedroom?.id} value={bedroom?.value}>
-                        {bedroom?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.bedrooms && <FormError message={errors?.bedrooms} />}
-            </div>
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5">
-                <Label>Balcony</Label>
-                <Select
-                  onValueChange={(value) =>
-                    handleSelectChange("balcony", value)
-                  }
-                  value={myPostPayload?.balcony}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Balcony" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {balcony?.map((balconyItem) => (
-                      <SelectItem
-                        key={balconyItem?.id}
-                        value={balconyItem?.value}
-                      >
-                        {balconyItem?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.balcony && <FormError message={errors?.balcony} />}
-            </div>
-          </div>
-
-          {/* **************************************************************************************** */}
-          <div className="flex gap-4 w-full">
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>About You </Label>
-                <Select
-                  onValueChange={(val) => handleSelectChange("about_you", val)}
-                  value={myPostPayload?.about_you}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your About You" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {about_you?.map((item) => (
-                      <SelectItem key={item?.id} value={item?.value}>
-                        {item?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.about_you && <FormError message={errors?.about_you} />}
-            </div>
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Employment Status </Label>
-                <Select
-                  onValueChange={(value) =>
-                    handleSelectChange("employment_status", value)
-                  }
-                  value={myPostPayload?.employment_status}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Employment Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employment_status?.map((status) => (
-                      <SelectItem key={status?.id} value={status?.value}>
-                        {status?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.employment_status && (
-                <FormError message={errors?.employment_status} />
-              )}
-            </div>
-
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5 ">
-                <Label>Pets </Label>
-                <Select
-                  onValueChange={(value) => handleSelectChange("pets", value)}
-                  value={myPostPayload?.pets}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Pets" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {pets?.map((pet) => (
-                      <SelectItem key={pet?.id} value={pet?.value}>
-                        {pet?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.pets && <FormError message={errors?.pets} />}
-            </div>
-            <div className="w-1/4">
-              <div className="flex flex-col gap-2.5">
-                <Label>Smoking Preference</Label>
-                <Select
-                  onValueChange={(value) =>
-                    handleSelectChange("smoking_preference", value)
-                  }
-                  value={myPostPayload?.smoking_preference}
-                >
-                  <SelectTrigger className="w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none ">
-                    <SelectValue placeholder="Select Your Smoking Preference" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {smoking_preference?.map((item) => (
-                      <SelectItem key={item?.id} value={item?.value}>
-                        {item?.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {errors?.smoking_preference && (
-                <FormError message={errors?.smoking_preference} />
-              )}
-            </div>
-          </div>
-          {/* **************************************************************************************** */}
-
-          <div className="w-full flex flex-col gap-4 mt-3">
-            <h4 className="font-semibold">Amenities</h4>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {/* {amenitiesList.map((amenity) => (
-                <div key={amenity} className="flex gap-2">
-                  <Checkbox
-                    id={`amenity-${amenity}`}
-                    checked={myPostPayload?.amenities?.includes(amenity)}
-                    value={amenity}
-                    onChange={(e) => handleToggleAminities(amenity)}
-
-                  />
-                  <Label htmlFor={`amenity-${amenity}`}>{amenity}</Label>
-                </div>
-              ))} */}
-
-              {!isMasterLoading &&
-                amenities.length > 0 &&
-                amenities.map(
-                  (amenity: {
-                    name: string;
-                    slug: string;
-                    description: string;
-                    is_active: boolean;
-                    _id: string;
-                  }) => (
-                    <AmenityItem
-                      key={amenity._id}
-                      amenity={amenity}
-                      isChecked={myPostPayload?.amenities?.includes(
-                        amenity.name,
-                      )}
-                      onToggle={handleToggleAminities}
-                    />
-                  ),
-                )}
-
-              {/* {!isMasterLoading && amenities.length > 0 && amenities.map((amenity: {
-                name: string;
-                slug: string;
-                description: string;
-                is_active: boolean
-                _id: string;
-              }, index: number) => (
-                <div key={amenity._id} className="flex gap-2">
-                  <Checkbox
-                    id={amenity._id}
-                    checked={myPostPayload?.amenities?.includes(amenity.name)}
-                    value={amenity.name}
-                    onChange={(e) => handleToggleAminities(amenity.name)}
-
-                  />
-                  <Label htmlFor={amenity._id}>{amenity.name}</Label>
-                </div>
-              ))} */}
-            </div>
-            {/* {errors?.amenities && <FormError message={errors?.amenities} />} */}
-          </div>
-        </div>
-        <div className="flex gap-4 items-center justify-end mt-4">
-          <Button className="rounded-full" onClick={handleClearAll}>
-            Clear All
-          </Button>
-          <Button
-            className="rounded-full"
-            variant={"secondary"}
-            onClick={handleSubmit}
-            disabled={isPending || isUpdating}
-          >
-            {isPending || isUpdating ? "Posting..." : "Post"}
-          </Button>
-        </div>
+      {/* Bottom Action Bar */}
+      <div className="flex items-center justify-end gap-3 pb-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isBusy}
+          onClick={handleSaveDraft}
+          className="rounded-full border-[#2B52BA]/40 text-[#2B52BA] hover:bg-blue-50 font-semibold px-6 h-10 cursor-pointer"
+        >
+          Save as draft
+        </Button>
+        <Button
+          type="button"
+          disabled={isBusy}
+          onClick={handlePublish}
+          className="rounded-full bg-[#2B52BA] hover:bg-[#234399] text-white font-semibold px-7 h-10 cursor-pointer"
+        >
+          {isBusy ? "Saving..." : "Publish brief"}
+        </Button>
       </div>
     </div>
   );
 };
+
 export default CreatePost;

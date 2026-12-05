@@ -1,60 +1,75 @@
 import { z } from "zod";
 
-export const createMyPostSchema = z.object({
-    subject: z.string()
-        .min(3, "Please provide subject atleast with 3 characters")
-        .max(100, "Please provide subject within 100 characters"),
+export const createMyPostSchema = z
+  .object({
+    subject: z
+      .string()
+      .trim()
+      .min(3, "Please provide a brief title with at least 3 characters")
+      .max(100, "Please keep the brief title within 100 characters"),
 
-    about_post: z.string()
-        .min(3, "Please provide about post atleast with 3 characters")
-        .max(1000, "Please provide about post within 1000 characters"),
+    about_post: z
+      .string()
+      .trim()
+      .max(1000, "Description must be within 1000 characters")
+      .optional()
+      .default(""),
 
-    property_type_object_id: z.string()
-        .min(3, "Please select a property type"),
+    property_type_object_id: z
+      .string()
+      .min(1, "Please select a property type"),
 
-    move_in_requirements: z.string()
-        .min(3, "Please select a move-in requirement"),
+    preferred_suburbs: z
+      .array(z.string().trim().min(1))
+      .min(1, "Please add at least one preferred suburb"),
 
-    location: z.string()
-        .min(10, "Please provide preferred location atleast with 10 characters")
-        .max(1000, "Please provide preferred location within 1000 characters"),
+    start_price: z
+      .union([z.string(), z.number()])
+      .refine((v) => String(v).trim() !== "" && !isNaN(Number(v)) && Number(v) > 0, {
+        message: "Please enter a valid minimum weekly budget",
+      })
+      .transform((v) => Number(v)),
 
-    start_price: z.string().refine(value => !isNaN(Number(value)), {
-        message: "Start price must be a valid number"
-    }).transform(value => Number(value)),
+    end_price: z
+      .union([z.string(), z.number()])
+      .refine((v) => String(v).trim() !== "" && !isNaN(Number(v)) && Number(v) > 0, {
+        message: "Please enter a valid maximum weekly budget",
+      })
+      .transform((v) => Number(v)),
 
-    end_price: z.string().refine(value => !isNaN(Number(value)), {
-        message: "End price must be a valid number"
-    }).transform(value => Number(value)),
+    bedrooms: z
+      .union([z.string(), z.number()])
+      .refine((v) => String(v).trim() !== "", {
+        message: "Please select bedrooms",
+      }),
 
-    start_size: z.string().refine(value => !isNaN(Number(value)), {
-        message: "Start size must be a valid number"
-    }).transform(value => Number(value)),
-    
-    end_size: z.string().refine(value => !isNaN(Number(value)), {
-        message: "End size must be a valid number"
-    }).transform(value => Number(value)),
+    move_in_from: z
+      .string()
+      .trim()
+      .min(1, "Please select a Move in from date"),
 
-    // rooms: z.string().refine(value => value.trim() !== "", {
-    //     message: "Please select preferred rooms quantity",
-    // }),
-    garages: z.string().refine(value => value.trim() !== "", {
-        message: "Please select preferred garages quantity",
-    }),
-    bathrooms: z.string().refine(value => value.trim() !== "", {
-        message: "Please select preferred bathrooms quantity",
-    }),
-    bedrooms: z.string().refine(value => value.trim() !== "", {
-        message: "Please select preferred bedrooms quantity",
-    }),
-    balcony: z.string().refine(value => value.trim() !== "", {
-        message: "Please select preferred balcony quantity",
-    }),
+    move_in_by: z
+      .string()
+      .trim()
+      .min(1, "Please select a Move in by date"),
 
-}).refine(data => data.start_price <= data.end_price, {
-    message: "Start price must not be greater than end price",
-    path: ["start_price"],
-}).refine(data => data.start_size <= data.end_size, {
-    message: "Start size must not be greater than end size",
-    path: ["start_size"],
-});
+    privacy_consent: z
+      .boolean()
+      .refine((v) => v === true, {
+        message: "Please agree to the Privacy Policy before publishing",
+      }),
+  })
+  .refine((data) => data.start_price <= data.end_price, {
+    message: "Budget from must not be greater than Budget to",
+    path: ["end_price"],
+  })
+  .refine(
+    (data) => {
+      if (!data.move_in_from || !data.move_in_by) return true;
+      return new Date(data.move_in_by) >= new Date(data.move_in_from);
+    },
+    {
+      message: "Move in by cannot be before Move in from",
+      path: ["move_in_by"],
+    }
+  );

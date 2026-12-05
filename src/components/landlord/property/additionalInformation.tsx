@@ -57,12 +57,12 @@ const AdditionalInformation: React.FC<AdditionalInformationProps> = ({
             Pets
           </Label>
 
-          <div className="flex gap-10 items-center">
+          <div className="flex flex-wrap gap-8 items-center">
             {(
               [
                 ["ALLOWED", "Allowed"],
-                // ["NOT_ALLOWED", "Not Allowed"],
                 ["CASE_BY_CASE", "Case-by-case"],
+                ["NOT_ALLOWED", "Not allowed"],
               ] as const
             ).map(([value, label]) => (
               <Label
@@ -75,9 +75,9 @@ const AdditionalInformation: React.FC<AdditionalInformationProps> = ({
                   value={value}
                   checked={additionalInfo.pets === value}
                   onChange={handlePetsChange}
-                  className="h-4 w-auto"
+                  className="h-4 w-auto accent-primary cursor-pointer"
                 />
-                <span className="font-semibold">
+                <span className="font-medium text-slate-700">
                   {label}
                 </span>
               </Label>
@@ -89,8 +89,8 @@ const AdditionalInformation: React.FC<AdditionalInformationProps> = ({
         <div className="flex flex-col gap-3">
           <Label>Description</Label>
           <Textarea
-            className="h-20"
-            placeholder="Property additional description"
+            className="h-24"
+            placeholder="Describe the home. Do not add phone numbers, emails or links."
             value={additionalInfo.description}
             onChange={handleDescriptionChange}
           />

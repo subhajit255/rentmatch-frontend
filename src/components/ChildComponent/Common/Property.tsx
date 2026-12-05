@@ -149,9 +149,16 @@ const Property: React.FC<PropertyProps> = ({
             >
               <MapPinIcon className="w-4 h-4 text-white" />
               <span className="font-sans font-normal text-white text-sm tracking-[0] leading-[19.6px]">
-                {property.property_details?.basic?.full_address?.length > 15
-                  ? `${property.property_details?.basic?.full_address.slice(0, 15)}..`
-                  : property.property_details?.basic?.full_address}
+                {(() => {
+                  const basic = property?.property_details?.basic;
+                  const displayAddr =
+                    user?.role === "TENANT" &&
+                    basic?.address_visibility === "SUBURB_ONLY" &&
+                    property?.send_request_status !== "APPROVED"
+                      ? [basic?.subrup, basic?.state, basic?.pincode].filter(Boolean).join(", ") || basic?.full_address
+                      : basic?.full_address;
+                  return displayAddr?.length > 15 ? `${displayAddr.slice(0, 15)}..` : displayAddr;
+                })()}
               </span>
             </div>
           </div>
@@ -173,10 +180,10 @@ const Property: React.FC<PropertyProps> = ({
                 </Button>
               )}
             <h4
-              title={property?.property_details?.basic?.property_name}
+              title={property?.property_details?.basic?.listing_headline || property?.property_details?.basic?.property_name}
               className="font-sans font-semibold text-foreground text-md flex items-start line-clamp-1"
             >
-              {property?.property_details?.basic?.property_name}
+              {property?.property_details?.basic?.listing_headline || property?.property_details?.basic?.property_name}
             </h4>
 
             <div className="flex flex-col gap-1.5">

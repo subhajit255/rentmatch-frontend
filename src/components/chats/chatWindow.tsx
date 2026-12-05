@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Icon from "../icons/icon";
-import { getChatContent, sendMessage } from "../../actions/chatApis";
+import {
+  getChatContent,
+  getChatPreferencesApi,
+  sendMessage,
+  toggleBlockChatApi,
+  toggleMuteChatApi,
+} from "../../actions/chatApis";
 import { submitUserReportApi } from "../../actions/userManagement";
 import PropertyHorizontal from "../ChildComponent/Common/PropertyHorizontal";
 import { ArrowLeft, MoreVertical, VolumeX, Ban, Flag, X } from "lucide-react";
@@ -48,25 +54,66 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
   const targetName = selectedForChat?.fullName || "User";
   const firstName = targetName.split(" ")[0] || "User";
 
-  // Muted & Blocked conversations persisted in localStorage
-  const [mutedUsers, setMutedUsers] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("rentmatch_muted_chats") || "[]");
-    } catch {
-      return [];
-    }
+  // Muted & Blocked state from backend chat preferences API
+  const { data: chatPrefsData } = useQuery({
+    queryKey: ["chat-preferences", otherUserId],
+    queryFn: () => getChatPreferencesApi(otherUserId),
+    enabled: Boolean(otherUserId),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
-  const [blockedUsers, setBlockedUsers] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("rentmatch_blocked_chats") || "[]");
-    } catch {
-      return [];
-    }
+  const isMuted = Boolean(chatPrefsData?.result?.is_muted);
+  const isBlocked = Boolean(chatPrefsData?.result?.is_blocked);
+  const blockedByOther = Boolean(chatPrefsData?.result?.blocked_by_other);
+
+  const { mutate: toggleMute, isPending: isTogglingMute } = useMutation({
+    mutationFn: toggleMuteChatApi,
+    onSuccess: (res) => {
+      const nextMuted = Boolean(res?.result?.is_muted);
+      queryClient.invalidateQueries({ queryKey: ["chat-preferences", otherUserId] });
+      queryClient.invalidateQueries({ queryKey: ["chat-list"] });
+      setDropdownOpen(false);
+      toast({
+        title: nextMuted ? "Conversation Muted" : "Conversation Unmuted",
+        description: nextMuted
+          ? `Notifications for this chat with ${targetName} have been muted.`
+          : `Notifications for ${targetName} have been restored.`,
+        variant: "success",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Failed",
+        description: err?.response?.data?.message || "Could not update mute setting.",
+        variant: "error",
+      });
+    },
   });
 
-  const isMuted = otherUserId ? mutedUsers.includes(otherUserId) : false;
-  const isBlocked = otherUserId ? blockedUsers.includes(otherUserId) : false;
+  const { mutate: toggleBlock, isPending: isTogglingBlock } = useMutation({
+    mutationFn: toggleBlockChatApi,
+    onSuccess: (res) => {
+      const nextBlocked = Boolean(res?.result?.is_blocked);
+      queryClient.invalidateQueries({ queryKey: ["chat-preferences", otherUserId] });
+      queryClient.invalidateQueries({ queryKey: ["chat-list"] });
+      setDropdownOpen(false);
+      toast({
+        title: nextBlocked ? `${targetName} Blocked` : `${targetName} Unblocked`,
+        description: nextBlocked
+          ? `You will no longer receive new messages from ${targetName}.`
+          : `You can now send and receive messages with ${targetName}.`,
+        variant: nextBlocked ? "default" : "success",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Failed",
+        description: err?.response?.data?.message || "Could not update block setting.",
+        variant: "error",
+      });
+    },
+  });
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -83,37 +130,13 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
   }, [dropdownOpen]);
 
   const handleToggleMute = () => {
-    if (!otherUserId) return;
-    const nextMuted = isMuted
-      ? mutedUsers.filter((id) => id !== otherUserId)
-      : [...mutedUsers, otherUserId];
-    setMutedUsers(nextMuted);
-    localStorage.setItem("rentmatch_muted_chats", JSON.stringify(nextMuted));
-    setDropdownOpen(false);
-    toast({
-      title: isMuted ? "Conversation Unmuted" : "Conversation Muted",
-      description: isMuted
-        ? `Notifications for ${targetName} have been restored.`
-        : `Notifications for this chat with ${targetName} have been muted.`,
-      variant: "success",
-    });
+    if (!otherUserId || isTogglingMute) return;
+    toggleMute({ targetUserId: otherUserId, isMuted: !isMuted });
   };
 
   const handleToggleBlock = () => {
-    if (!otherUserId) return;
-    const nextBlocked = isBlocked
-      ? blockedUsers.filter((id) => id !== otherUserId)
-      : [...blockedUsers, otherUserId];
-    setBlockedUsers(nextBlocked);
-    localStorage.setItem("rentmatch_blocked_chats", JSON.stringify(nextBlocked));
-    setDropdownOpen(false);
-    toast({
-      title: isBlocked ? `${targetName} Unblocked` : `${targetName} Blocked`,
-      description: isBlocked
-        ? `You can now send and receive messages with ${targetName}.`
-        : `You will no longer receive new messages from ${targetName}.`,
-      variant: isBlocked ? "success" : "default",
-    });
+    if (!otherUserId || isTogglingBlock) return;
+    toggleBlock({ targetUserId: otherUserId, isBlocked: !isBlocked });
   };
 
   const handleOpenReport = () => {
@@ -650,11 +673,17 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
           </span>
           <button
             type="button"
+            disabled={isTogglingBlock}
             onClick={handleToggleBlock}
-            className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+            className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors shrink-0 cursor-pointer disabled:opacity-50"
           >
-            Unblock
+            {isTogglingBlock ? "Updating..." : "Unblock"}
           </button>
+        </div>
+      ) : blockedByOther ? (
+        <div className="p-4 mx-6 mb-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+          <Ban className="w-4 h-4 text-slate-400 shrink-0" />
+          <span>You cannot send messages to {targetName} at this time.</span>
         </div>
       ) : (
         <form onSubmit={handleSend} className="p-4 bg-white">
@@ -715,7 +744,6 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
                   {[
                     { id: "scam", label: "Scam or fraudulent activity" },
                     { id: "harassment", label: "Harassment or inappropriate language" },
-                    { id: "offplatform", label: "Requested payment outside RentMatch" },
                     { id: "spam", label: "Spam or misleading information" },
                     { id: "other", label: "Other issue" },
                   ].map((option) => (

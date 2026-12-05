@@ -14,7 +14,7 @@ import ToggleButton from "../ToggleButton";
 import Icon from "../../icons/icon";
 import { FormatArea } from "../../common/FormatArea";
 import GoogleMapComponent from "../GoogleMapComponent";
-import { ChevronDown, ChevronUp, EllipsisVertical, Car } from "lucide-react";
+import { ChevronDown, ChevronUp, EllipsisVertical, Car, ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   acceptRejectPropertyRequestApi,
@@ -121,6 +121,24 @@ const PropertySheet: React.FC<PostProps> = ({
   const [propertyListings, setpropertyListings] = useState<any[]>([]);
   const { closeSheet } = useSheet();
   const [isExpandedInterior, setIsExpandedInterior] = useState(false)
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER ADMIN";
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [adminAutoPlay, setAdminAutoPlay] = useState(false);
+
+  useEffect(() => {
+    setActiveImageIdx(0);
+    setAdminAutoPlay(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (!isAdmin || !adminAutoPlay) return;
+    const total = property?.property_details?.documents?.images?.length || 0;
+    if (total <= 1) return;
+    const timer = setInterval(() => {
+      setActiveImageIdx((prev) => (prev + 1) % total);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [isAdmin, adminAutoPlay, property?.property_details?.documents?.images?.length]);
 
 
   const { property_details } = property?.property_details || {};
@@ -470,10 +488,13 @@ const PropertySheet: React.FC<PostProps> = ({
       {/* HEAD SECTION  */}
       <div className="flex justify-between items-center pr-8">
         <h3 className="font-sans font-bold text-slate-900 text-lg tracking-tight leading-snug">
-          {property?.property_details?.basic?.property_name &&
-            property?.property_details?.basic?.property_name.length > 28
-            ? `${property?.property_details?.basic?.property_name.slice(0, 28)}...`
-            : property?.property_details?.basic?.property_name}
+          {(() => {
+            const title =
+              property?.property_details?.basic?.listing_headline ||
+              property?.property_details?.basic?.property_name ||
+              "";
+            return title.length > 36 ? `${title.slice(0, 36)}...` : title;
+          })()}
         </h3>
         {user?.role !== "GUEST" ? (
           user?.role === "TENANT" ? (
@@ -587,12 +608,102 @@ const PropertySheet: React.FC<PostProps> = ({
 
       <div className="flex flex-col gap-5">
         {/* image section  */}
-        {property?.property_details?.documents?.images?.length > 0 && (
-          <div className="w-full">
-            <div className="rounded-2xl overflow-hidden shadow-2xs border border-slate-100">
-              <Slider {...settings}>
-                {property?.property_details?.documents?.images.map(
-                  (img: any, idx: number) => (
+        {property?.property_details?.documents?.images?.length > 0 && (() => {
+          const imagesList = property.property_details.documents.images;
+          const totalImages = imagesList.length;
+          const safeIdx = Math.min(activeImageIdx, totalImages - 1);
+
+          if (isAdmin) {
+            return (
+              <div className="w-full space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-600">
+                    Images ({safeIdx + 1} / {totalImages})
+                  </span>
+                  {totalImages > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setAdminAutoPlay((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                    >
+                      {adminAutoPlay ? (
+                        <>
+                          <Pause className="w-3 h-3" /> Pause Auto-scroll
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3 h-3" /> Auto-scroll
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative rounded-2xl overflow-hidden shadow-2xs border border-slate-100 bg-slate-100">
+                  <div className="w-full h-[240px]">
+                    <img
+                      src={imagesList[safeIdx]?.url || IMAGES.villa_image}
+                      alt={imagesList[safeIdx]?.name || `Property image ${safeIdx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  {totalImages > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous image"
+                        onClick={() =>
+                          setActiveImageIdx((prev) => (prev - 1 + totalImages) % totalImages)
+                        }
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center text-slate-800 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next image"
+                        onClick={() =>
+                          setActiveImageIdx((prev) => (prev + 1) % totalImages)
+                        }
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center text-slate-800 cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {totalImages > 1 && (
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {imagesList.map((img: any, idx: number) => (
+                      <button
+                        key={img?._id || idx}
+                        type="button"
+                        onClick={() => setActiveImageIdx(idx)}
+                        className={`relative w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
+                          idx === safeIdx
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-slate-200 opacity-70 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={img?.url || IMAGES.villa_image}
+                          alt={`Thumbnail ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
+          return (
+            <div className="w-full">
+              <div className="rounded-2xl overflow-hidden shadow-2xs border border-slate-100">
+                <Slider {...settings}>
+                  {imagesList.map((img: any, idx: number) => (
                     <div key={img?._id || idx} className="outline-none">
                       <div className="w-full h-[220px] bg-slate-100">
                         <img
@@ -602,12 +713,12 @@ const PropertySheet: React.FC<PostProps> = ({
                         />
                       </div>
                     </div>
-                  ),
-                )}
-              </Slider>
+                  ))}
+                </Slider>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* REQUEST SECTION  */}
         <div>
@@ -956,12 +1067,96 @@ const PropertySheet: React.FC<PostProps> = ({
           </div>
         </div>
 
+        {/* ACCESSIBILITY SECTION */}
+        {(property?.property_details?.accessibility?.is_disability_friendly ||
+          (property?.property_details?.accessibility?.features?.length ?? 0) > 0) && (
+          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-slate-900">Accessibility</p>
+              {property?.property_details?.accessibility?.is_disability_friendly && (
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  Disability-friendly
+                </span>
+              )}
+            </div>
+            {(property?.property_details?.accessibility?.features?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {property.property_details.accessibility.features.map((feat: string) => (
+                  <span
+                    key={feat}
+                    className="text-xs font-medium bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full"
+                  >
+                    {feat}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1">
+              {property?.property_details?.accessibility?.narrowest_doorway_mm && (
+                <span>
+                  Narrowest doorway:{" "}
+                  <strong className="text-slate-800">
+                    {property.property_details.accessibility.narrowest_doorway_mm} mm
+                  </strong>
+                </span>
+              )}
+              {property?.property_details?.accessibility?.confirmation_method && (
+                <span>
+                  Confirmed by:{" "}
+                  <strong className="text-slate-800">
+                    {String(property.property_details.accessibility.confirmation_method).replace(/_/g, " ")}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* PROPERTY OWNER DETAILS (Admin / Super Admin Review) */}
+        {(user?.role === "ADMIN" || user?.role === "SUPER ADMIN") && property?.property_owner && (
+          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2">
+            <p className="text-sm font-bold text-slate-900">Property Owner Details</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+              <div>
+                <span className="text-slate-400 block">Name</span>
+                <span className="font-semibold text-slate-800">
+                  {[
+                    property.property_owner.first_name,
+                    property.property_owner.middle_name,
+                    property.property_owner.last_name,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || "N/A"}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Email</span>
+                <span className="font-semibold text-slate-800">
+                  {property.property_owner.email || "N/A"}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Phone</span>
+                <span className="font-semibold text-slate-800">
+                  {property.property_owner.phone_number || "N/A"}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Address</span>
+                <span className="font-semibold text-slate-800">
+                  {property.property_owner.full_address || "N/A"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* VIDEOS AND FILES  */}
         {property?.property_details?.documents?.videos?.length > 0 && (
           <div>
             <p className="text-sm font-bold text-slate-900 mb-2.5">Videos</p>
             <div className="rounded-2xl overflow-hidden border border-slate-100">
-              <Slider {...settings}>
+              <Slider {...settings} autoplay={false} arrows={true}>
                 {property?.property_details?.documents?.videos.map((vid: any, idx: number) => (
                   <div key={vid?._id || idx} className="outline-none">
                     <video

@@ -25,3 +25,19 @@ export const sendMessage = async (payload: { receiver: string; content: string; 
   const res = await api.post("/message/add", payload);
   return res.data;
 };
+
+export const toggleMuteChatApi = async (payload: { targetUserId: string; isMuted?: boolean }) => {
+  const res = await api.post("/message/mute", payload);
+  return res.data;
+};
+
+export const toggleBlockChatApi = async (payload: { targetUserId: string; isBlocked?: boolean }) => {
+  const res = await api.post("/message/block", payload);
+  return res.data;
+};
+
+export const getChatPreferencesApi = async (targetUserId?: string) => {
+  const url = targetUserId ? `/message/preferences/${targetUserId}` : "/message/preferences";
+  const res = await api.get(url);
+  return res.data;
+};

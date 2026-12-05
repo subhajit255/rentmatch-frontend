@@ -115,8 +115,12 @@ const Post: React.FC<PostProps> = ({
       navigate(`/edit-post`, {
         state: {
           ...postDetails,
-          property_type_object_id: postDetails?.property_type_object_id?._id,
-          amenities: postDetails.amenities[0]?.split(",") || [],
+          property_type_object_id: postDetails?.property_type_object_id?._id || postDetails?.property_type_object_id,
+          amenities: Array.isArray(postDetails?.amenities)
+            ? postDetails.amenities.length === 1 && typeof postDetails.amenities[0] === "string" && postDetails.amenities[0].includes(",")
+              ? postDetails.amenities[0].split(",")
+              : postDetails.amenities
+            : [],
           rooms: postDetails?.rooms?.toString(),
           bathrooms: postDetails?.bathrooms?.toString(),
           bedrooms: postDetails?.bedrooms?.toString(),
@@ -148,8 +152,13 @@ const Post: React.FC<PostProps> = ({
               title={subject}
               className="font-semibold text-gray-900 text-lg line-clamp-1"
             >
-              {subject}
+              {subject || "Untitled Brief"}
             </h3>
+            {postDetails?.status === "DRAFT" && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                Draft
+              </span>
+            )}
             {move_in_requirements === "less_than_15_days" && (
               <p className="font-sans font-medium border border-[#C10664] px-[10px] text-xs rounded-xl bg-[#C10664] text-white">
                 Urgent

@@ -1,4 +1,4 @@
-import { AdditionalInfoState, CountryData, defaultDetailsType, InteriorState, OutdoorState, PropertyAminitiesState } from "../types/property";
+import { AccessibilityState, AdditionalInfoState, CountryData, defaultDetailsType, InteriorState, OutdoorState, PropertyAminitiesState } from "../types/property";
 
 export const SUBRUPS = [
   { id: 0, value: "CENTRAL", title: "Central" },
@@ -270,7 +270,11 @@ export const propertyBasicTab = [
     tab: "Property Features",
     id: "2",
     extension: "property-features",
-
+  },
+  {
+    tab: "Accessibility",
+    id: "9",
+    extension: "accessibility",
   },
   {
     tab: "Interior Features",
@@ -305,6 +309,7 @@ export const propertyBasicTab = [
 ]
 
 export const default_basics = {
+  "listing_headline": "",
   "property_name": "",
   "property_no": "",
   "property_type_id": "",
@@ -315,10 +320,18 @@ export const default_basics = {
   "city": "",
   "pincode": "",
   "full_address": "", //optional
+  "address_visibility": "SUBURB_ONLY" as const,
   "latitude": "",
   "longitude": "",
   "description": ""
 }
+
+export const defaultAccessibility: AccessibilityState = {
+  is_disability_friendly: false,
+  features: [],
+  narrowest_doorway_mm: "",
+  confirmation_method: "",
+};
 
 export const owner_details_byPM = {
   first_name: "",

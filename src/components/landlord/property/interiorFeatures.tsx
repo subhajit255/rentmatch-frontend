@@ -157,22 +157,23 @@ const InteriorFeatures: React.FC<InteriorFeaturesProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-[50dvh] 2xl:min-h-[80dvh] justify-between gap-2">
-      <div className="flex flex-col gap-9">
+    <div className="flex flex-col gap-5">
+      <p className="text-xs text-slate-500 -mt-2">
+        Choose what applies. Nothing here is required.
+      </p>
+      <div className="flex flex-col gap-6">
         {(Object.keys(INTERIOR_OPTIONS) as Array<
           keyof InteriorState
         >).map((category) => (
-          <div key={category} className="flex flex-col gap-3">
-            <Label>
-              {readableLabel(category)} <Required />
-              {
-                errors[category] && (
-                  <p className="text-sm text-red-500">{errors[category]}</p>
-                )
-              }
+          <div key={category} className="flex flex-col gap-2.5">
+            <Label className="text-sm font-medium text-slate-800">
+              {readableLabel(category)}
+              {errors[category] && (
+                <p className="text-xs text-red-500 mt-1">{errors[category]}</p>
+              )}
             </Label>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2.5 gap-x-4">
               {INTERIOR_OPTIONS[category].map((item) => {
                 const id = `${category}-${item}`;
 
@@ -189,7 +190,7 @@ const InteriorFeatures: React.FC<InteriorFeaturesProps> = ({
                         )
                       }
                     />
-                    <Label htmlFor={id} className="text-sm">
+                    <Label htmlFor={id} className="text-sm font-normal text-slate-700 cursor-pointer">
                       {item}
                     </Label>
                   </div>

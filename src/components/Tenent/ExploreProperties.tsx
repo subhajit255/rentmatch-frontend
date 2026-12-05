@@ -58,6 +58,11 @@ export interface PropertyFilter {
   bedrooms?: string;
   balcony?: string;
   amenities?: string[];
+  pets_allowed?: string;
+  disability_friendly?: string;
+  accessibility?: string[];
+  interior_features?: string[];
+  outdoor_features?: string[];
   type?: string;
   location?: string;
   sort?: string;
@@ -70,14 +75,19 @@ export interface PropertyFilter {
 
 const defaultFilter: PropertyFilter = {
   start_price: "",
-  end_price: "0",
-  start_size: "0",
-  end_size: "0",
+  end_price: "",
+  start_size: "",
+  end_size: "",
   garages: "",
   bathrooms: "",
   bedrooms: "",
   balcony: "",
   amenities: [],
+  pets_allowed: "",
+  disability_friendly: "",
+  accessibility: [],
+  interior_features: [],
+  outdoor_features: [],
   type: "",
   location: "",
   sort: "",
