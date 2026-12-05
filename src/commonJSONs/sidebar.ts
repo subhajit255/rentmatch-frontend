@@ -198,6 +198,20 @@ export const propertyManagerSidebar = [
             id: 0
         },
         {
+            title: 'Account verification',
+            icon: 'Approvals',
+            to: '/account-verification',
+            children: null,
+            id: 1
+        },
+        {
+            title: 'Integrations',
+            icon: 'Blocks',
+            to: '/integrations',
+            children: null,
+            id: 12
+        },
+        {
             title: 'My Properties',
             icon: 'Properties',
             to: '/my-properties',
@@ -248,13 +262,6 @@ export const propertyManagerSidebar = [
         //     children: null,
         //     id: 6,
         // },
-        {
-            title: 'Pricing and Plans',
-            icon: 'Pricing',
-            to: '/pricing-and-plans',
-            children: null,
-            id: 7
-        },
         {
             title: 'Help Center',
             icon: 'HelpCenetr',
@@ -319,7 +326,7 @@ export const adminSidebar = [
         },
         {
             title: 'Subscription Management',
-            icon: 'SubscriptIcon',
+            icon: 'CreditCard',
             to: '/find-tanent',
             children: [
                 {

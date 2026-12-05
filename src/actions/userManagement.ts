@@ -1,5 +1,21 @@
 import api from ".";
-import { GET_MEMBER_DETAIL_URL, GET_USER_LIST, MEMBER_CHAT_DETAILS_URL, MEMBER_CHAT_LIST_URL, MEMBER_POSTS_URL, MEMBER_PROPERTIES_URL, MEMBER_SCHEDULES_URL, USER_REPORT_LIST_URL, USER_REPORT_REVIEW_URL, USER_REPORT_SUBMIT_URL } from "./constant";
+import {
+  GET_MEMBER_DETAIL_URL,
+  GET_USER_LIST,
+  MEMBER_CHAT_DETAILS_URL,
+  MEMBER_CHAT_LIST_URL,
+  MEMBER_POSTS_URL,
+  MEMBER_PROPERTIES_URL,
+  MEMBER_SCHEDULES_URL,
+  USER_REPORT_LIST_URL,
+  USER_REPORT_REVIEW_URL,
+  USER_REPORT_SUBMIT_URL,
+  PM_ONBOARDING_STATUS_URL,
+  PM_ONBOARDING_SUBMIT_URL,
+  PM_ONBOARDING_COMPLETE_URL,
+  PM_ONBOARDING_REVIEW_URL,
+  PM_AGENTBOX_INTEGRATIONS_URL,
+} from "./constant";
 
 export const getUserManagementList = async (role: string, page: number, count: number, params: {search?: string} = {} ) => {    
   const res = await api.get(GET_USER_LIST + `${role}/${page}/${count}`, {params : params}); 
@@ -102,5 +118,54 @@ export const reviewUserReportApi = async (
   }
 ) => {
   const res = await api.patch(USER_REPORT_REVIEW_URL + reportId, payload);
+  return res.data;
+};
+
+export const getPmOnboardingStatusApi = async () => {
+  const res = await api.get(PM_ONBOARDING_STATUS_URL);
+  return res.data;
+};
+
+export const submitPmVerificationApi = async (payload: {
+  state_or_territory: string;
+  professional_category: string;
+  licence_number: string;
+  legal_name_on_register: string;
+  agency_trading_name_and_abn: string;
+  consent_to_register_check: boolean;
+}) => {
+  const res = await api.post(PM_ONBOARDING_SUBMIT_URL, payload);
+  return res.data;
+};
+
+export const completePmOnboardingSetupApi = async (payload: {
+  team_invites?: string[];
+  listing_feed_url?: string;
+}) => {
+  const res = await api.post(PM_ONBOARDING_COMPLETE_URL, payload);
+  return res.data;
+};
+
+export const reviewPmVerificationApi = async (
+  uid: string,
+  payload: {
+    status: "APPROVED" | "REJECTED";
+    rejection_reason?: string;
+  }
+) => {
+  const res = await api.patch(PM_ONBOARDING_REVIEW_URL + uid, payload);
+  return res.data;
+};
+
+export const getPmAgentboxFeedsApi = async () => {
+  const res = await api.get(PM_AGENTBOX_INTEGRATIONS_URL);
+  return res.data;
+};
+
+export const linkPmAgentboxFeedApi = async (payload: {
+  office_name: string;
+  agent_id: string;
+}) => {
+  const res = await api.post(PM_AGENTBOX_INTEGRATIONS_URL, payload);
   return res.data;
 };

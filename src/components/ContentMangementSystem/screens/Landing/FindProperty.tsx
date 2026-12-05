@@ -5,7 +5,15 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import { Search, Heart, ChevronDown, SlidersHorizontal, X, Check, Home } from "lucide-react";
+import {
+  Search,
+  Heart,
+  ChevronDown,
+  SlidersHorizontal,
+  X,
+  Check,
+  Home,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllPropertyCMS } from "../../../../actions/property";
 import { PropertyResult, InteriorState } from "../../../../types/property";
@@ -731,7 +739,9 @@ const MapView = ({ properties }: { properties: Property[] }) => {
 const FindProperty = () => {
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
+  const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>(
+    [],
+  );
   const [minRentInput, setMinRentInput] = useState("");
   const [maxRentInput, setMaxRentInput] = useState("");
   const [minBeds, setMinBeds] = useState<number>(0);
@@ -739,7 +749,9 @@ const FindProperty = () => {
   const [minBaths, setMinBaths] = useState<number>(0);
   const [minCarSpaces, setMinCarSpaces] = useState<number>(0);
   const [moveInDate, setMoveInDate] = useState("");
-  const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>([]);
+  const [selectedAccessibility, setSelectedAccessibility] = useState<string[]>(
+    [],
+  );
   const [selectedOutdoor, setSelectedOutdoor] = useState<string[]>([]);
   const [selectedInterior, setSelectedInterior] = useState<string[]>([]);
   const [filtersModalOpen, setFiltersModalOpen] = useState(false);
@@ -857,8 +869,10 @@ const FindProperty = () => {
       const matchBaths = minBaths === 0 || p.baths >= minBaths;
       const matchCars = minCarSpaces === 0 || p.cars >= minCarSpaces;
 
-      const matchMinRent = !minRentNum || minRentNum <= 0 || p.price >= minRentNum;
-      const matchMaxRent = !maxRentNum || maxRentNum <= 0 || p.price <= maxRentNum;
+      const matchMinRent =
+        !minRentNum || minRentNum <= 0 || p.price >= minRentNum;
+      const matchMaxRent =
+        !maxRentNum || maxRentNum <= 0 || p.price <= maxRentNum;
 
       const matchDate =
         !moveInDate ||
@@ -870,7 +884,9 @@ const FindProperty = () => {
         selectedAccessibility.some(
           (acc) =>
             p.tags?.some((t) => t.toLowerCase().includes(acc.toLowerCase())) ||
-            p.amenities?.some((a) => a.toLowerCase().includes(acc.toLowerCase())),
+            p.amenities?.some((a) =>
+              a.toLowerCase().includes(acc.toLowerCase()),
+            ),
         );
 
       const allOutdoorValues = [
@@ -914,7 +930,8 @@ const FindProperty = () => {
     });
 
     if (sort === "low") list = [...list].sort((a, b) => a.price - b.price);
-    else if (sort === "high") list = [...list].sort((a, b) => b.price - a.price);
+    else if (sort === "high")
+      list = [...list].sort((a, b) => b.price - a.price);
 
     return list;
   }, [
@@ -1003,7 +1020,7 @@ const FindProperty = () => {
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span>
-                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
               </span>
             </button>
           </div>
@@ -1112,10 +1129,11 @@ const FindProperty = () => {
                   <Home className="w-5 h-5" />
                 </div>
                 <h3 className="text-base font-semibold text-slate-900 mb-1">
-                  No rentals match your current filters
+                  No rentals match your current filter
                 </h3>
                 <p className="text-sm text-slate-500 max-w-md mx-auto mb-5">
-                  Adjust your suburb, budget, or feature selections to see available rental properties.
+                  Adjust your suburb, budget, or feature selections to see
+                  available rental properties.
                 </p>
                 <div className="flex items-center justify-center gap-3">
                   <button
@@ -1123,14 +1141,14 @@ const FindProperty = () => {
                     onClick={() => setFiltersModalOpen(true)}
                     className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
                   >
-                    Edit filters
+                    Edit filter
                   </button>
                   <button
                     type="button"
                     onClick={clearAll}
                     className="px-4 py-2 rounded-lg bg-[#1E3A8A] text-white text-xs font-semibold hover:bg-[#1E3A8A]/90 transition cursor-pointer"
                   >
-                    Reset filters
+                    Reset filter
                   </button>
                 </div>
               </div>
@@ -1253,7 +1271,7 @@ const FindProperty = () => {
                         setSelectedPropertyTypes((prev) =>
                           prev.includes(typeOpt)
                             ? prev.filter((t) => t !== typeOpt)
-                            : [...prev, typeOpt]
+                            : [...prev, typeOpt],
                         )
                       }
                       label={typeOpt}
@@ -1433,7 +1451,7 @@ const FindProperty = () => {
                         setSelectedAccessibility((prev) =>
                           prev.includes(opt)
                             ? prev.filter((o) => o !== opt)
-                            : [...prev, opt]
+                            : [...prev, opt],
                         )
                       }
                       label={opt}
@@ -1458,7 +1476,7 @@ const FindProperty = () => {
                           setSelectedOutdoor((prev) =>
                             prev.includes(feat)
                               ? prev.filter((f) => f !== feat)
-                              : [...prev, feat]
+                              : [...prev, feat],
                           )
                         }
                         label={feat}
@@ -1481,7 +1499,7 @@ const FindProperty = () => {
                                 setSelectedOutdoor((prev) =>
                                   prev.includes(feat)
                                     ? prev.filter((f) => f !== feat)
-                                    : [...prev, feat]
+                                    : [...prev, feat],
                                 )
                               }
                               label={feat}
@@ -1519,7 +1537,7 @@ const FindProperty = () => {
                           setSelectedInterior((prev) =>
                             prev.includes(feat)
                               ? prev.filter((f) => f !== feat)
-                              : [...prev, feat]
+                              : [...prev, feat],
                           )
                         }
                         label={feat}
@@ -1529,7 +1547,9 @@ const FindProperty = () => {
                 ) : (
                   <div className="space-y-5">
                     {(
-                      Object.keys(INTERIOR_OPTIONS) as Array<keyof InteriorState>
+                      Object.keys(INTERIOR_OPTIONS) as Array<
+                        keyof InteriorState
+                      >
                     ).map((catKey) => (
                       <div key={catKey}>
                         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
@@ -1544,7 +1564,7 @@ const FindProperty = () => {
                                 setSelectedInterior((prev) =>
                                   prev.includes(feat)
                                     ? prev.filter((f) => f !== feat)
-                                    : [...prev, feat]
+                                    : [...prev, feat],
                                 )
                               }
                               label={feat}
@@ -1574,7 +1594,7 @@ const FindProperty = () => {
                 onClick={clearAll}
                 className="px-5 py-2.5 rounded-full border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                Clear filters
+                Clear filter
               </button>
               <button
                 type="button"

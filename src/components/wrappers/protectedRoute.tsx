@@ -12,6 +12,14 @@ const SUBSCRIPTION_EXEMPT_ROUTES = [
   "/profile",
 ];
 
+const PM_ONBOARDING_ALLOWED_ROUTES = [
+  "/account-verification",
+  "/dashboard",
+  "/checkout",
+  "/payment-success",
+  "/logout",
+];
+
 interface Permission {
   view: boolean;
   add: boolean;
@@ -31,9 +39,23 @@ export default function ProtectedRoute({ allowedRoles }: { allowedRoles?: Protec
   // Not logged in - redirect to login
   if (!token || !user) return <Navigate to="/login" replace />;
 
+  // Property Manager onboarding lock: only Account Verification and Dashboard (plus checkout/logout) allowed until onboarding is completed
+  if (
+    user.role === "PROPERTY MANAGER" &&
+    !user.onboarding_completed &&
+    !PM_ONBOARDING_ALLOWED_ROUTES.includes(location.pathname)
+  ) {
+    return (
+      <Navigate
+        to="/account-verification"
+        replace
+        state={{ from: location.pathname }}
+      />
+    );
+  }
+
   const needsSubscription =
-    (user.role === "PROPERTY MANAGER" ||
-      user.role === "LANDLORD") &&
+    user.role === "LANDLORD" &&
     !user.is_subscribe;
 
   const isExemptRoute = SUBSCRIPTION_EXEMPT_ROUTES.includes(

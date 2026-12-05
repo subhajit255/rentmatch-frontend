@@ -6,7 +6,9 @@ import { Check } from 'lucide-react';
 
 const PaymentSuccess = () => {
     const navigate = useNavigate();
-    const { updateUser, refreshUser } = useAuth();
+    const { user, updateUser, refreshUser } = useAuth();
+    const isPmOnboarding =
+        user?.role === "PROPERTY MANAGER" && !user?.onboarding_completed;
 
     useEffect(() => {
         updateUser({ is_subscribe: true });
@@ -25,13 +27,15 @@ const PaymentSuccess = () => {
                     Payment Successful!
                 </h1>
                 <p className="text-sm text-slate-600 mb-8 leading-relaxed">
-                    Your subscription has been activated. You now have full access to renter profiles, property tools, and inspection scheduling.
+                    {isPmOnboarding
+                        ? "Your Agency Connect plan is now active. Continue to the final step to set up your team and unlock your workspace."
+                        : "Your subscription has been activated. You now have full access to renter profiles, property tools, and inspection scheduling."}
                 </p>
                 <Button
-                    onClick={() => navigate("/dashboard")}
+                    onClick={() => navigate(isPmOnboarding ? "/account-verification" : "/dashboard")}
                     className="w-full bg-primary hover:bg-primary/95 text-white font-semibold py-3 h-12 rounded-xl shadow-sm transition-all"
                 >
-                    Go to Dashboard
+                    {isPmOnboarding ? "Continue Account Verification" : "Go to Dashboard"}
                 </Button>
             </div>
         </div>

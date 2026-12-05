@@ -122,7 +122,7 @@ const defaultValues = {
     },
     {
       title: 'Subscription Management',
-      icon: 'SubscriptIcon',
+      icon: 'CreditCard',
       to: '/find-tanent',
       children: [
         {

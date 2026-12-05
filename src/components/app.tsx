@@ -64,6 +64,8 @@ import ConnectusList from "./HelpCenter/connectusList";
 import FeedbackListAdmin from "./feedback-admin-tenent/feedbackListAdmin";
 import UserReports from "./admin/UserReports";
 import PropertyApprovals from "./admin/PropertyApprovals";
+import AccountVerification from "./propertyManager/AccountVerification";
+import Integrations from "./propertyManager/Integrations";
 import HowItWorks from "./ContentMangementSystem/screens/Landing/HowItWorks";
 import Advice from "./ContentMangementSystem/screens/Landing/Advice";
 const FeaturedProperty = React.lazy(() => import("./featuredProperty/featuredProperty"));
@@ -275,6 +277,16 @@ const App: React.FC = () => {
         <Route
           element={
             <ProtectedRoute
+              allowedRoles={["PROPERTY MANAGER"] as ProtectedRouteProps[]}
+            />
+          }
+        >
+          <Route path="/integrations" element={<Integrations />} />
+        </Route>
+
+        <Route
+          element={
+            <ProtectedRoute
               allowedRoles={
                 ["LANDLORD", "PROPERTY MANAGER"] as ProtectedRouteProps[]
               }
@@ -285,6 +297,7 @@ const App: React.FC = () => {
           <Route path="/property/create" element={<PropertyAddForm />} />
           <Route path="/property/edit" element={<PropertyAddForm />} />
           <Route path="/my-properties" element={<MyProperty />} />
+          <Route path="/account-verification" element={<AccountVerification />} />
           <Route path="/saved-posts" element={<SavedTenentPost />} />
           <Route
             path="/pricing-and-plans"

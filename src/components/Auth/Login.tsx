@@ -65,6 +65,9 @@ const Login = () => {
       const userRole = userInstance?.role || data?.result?.role || selectedRole;
       const isOwnerRole = userRole === "LANDLORD" || userRole === "PROPERTY MANAGER";
 
+      const isPmIncomplete =
+        userRole === "PROPERTY MANAGER" && !userInstance?.onboarding_completed;
+
       if (location.state?.from === "/checkout" && location.state?.plan_details) {
         navigate("/checkout", {
           state: {
@@ -72,9 +75,11 @@ const Login = () => {
             plan_details: location.state?.plan_details,
           },
         });
+      } else if (isPmIncomplete) {
+        navigate("/account-verification");
       } else if (location.state?.from) {
         navigate(location.state.from);
-      } else if (isOwnerRole && !isSubscribe) {
+      } else if (userRole === "LANDLORD" && !isSubscribe) {
         navigate("/pricing-and-plans");
       } else {
         navigate("/dashboard");

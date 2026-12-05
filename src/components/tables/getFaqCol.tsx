@@ -146,7 +146,7 @@ export const getFaqColumns = ({
                 { name: "Edit", icon: "PenBoxIcon" },
                 {
                   name: row?.original?.is_active ? "Disable" : "Active",
-                  icon: row?.original?.is_active ? "Cross" : "Check",
+                  icon: row?.original?.is_active ? "Ban" : "Check",
                 },
                 { name: "Remove", icon: "DeleteIcon" },
               ]}

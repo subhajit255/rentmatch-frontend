@@ -123,7 +123,9 @@ const Registration = () => {
           token,
           data?.result?.rolePermission?.access || []
         );
-        if (data?.result?.is_subscribe === false) {
+        if (registrationPayload.role === "PROPERTY MANAGER") {
+          navigate("/account-verification");
+        } else if (data?.result?.is_subscribe === false) {
           navigate("/subscriptions");
         } else {
           navigate("/dashboard");
@@ -145,7 +147,9 @@ const Registration = () => {
             loginRes?.result?.token,
             loginRes?.result?.rolePermission?.access || []
           );
-          if (
+          if (registrationPayload.role === "PROPERTY MANAGER") {
+            navigate("/account-verification");
+          } else if (
             loginRes?.result?.loginInstance?.is_subscribe === false ||
             data?.result?.is_subscribe === false
           ) {

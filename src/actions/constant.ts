@@ -102,3 +102,8 @@ export const USER_REPORT_LIST_URL: string = 'user-report/list'
 export const USER_REPORT_REVIEW_URL: string = 'user-report/review/'
 
 export const MY_PROFILE_UPDATE : string = 'user-managment/update-profile'
+export const PM_ONBOARDING_STATUS_URL: string = 'user-managment/pm-onboarding/status'
+export const PM_ONBOARDING_SUBMIT_URL: string = 'user-managment/pm-onboarding/submit'
+export const PM_ONBOARDING_COMPLETE_URL: string = 'user-managment/pm-onboarding/complete-setup'
+export const PM_ONBOARDING_REVIEW_URL: string = 'user-managment/pm-onboarding/review/'
+export const PM_AGENTBOX_INTEGRATIONS_URL: string = 'user-managment/pm-integrations/agentbox'

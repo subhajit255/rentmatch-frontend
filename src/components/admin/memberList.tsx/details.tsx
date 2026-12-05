@@ -33,7 +33,7 @@ const MemberDetails = () => {
         return <div>Loading...</div>
     }
     
-    return <div className="flex gap-4 my-4">
+    return <div className="flex flex-col lg:flex-row gap-6 p-2 sm:p-4 items-start">
         <MemberDetailsMid data={memberData} isLoading={isLoading} />
         <RightSection data={memberData} />
     </div>

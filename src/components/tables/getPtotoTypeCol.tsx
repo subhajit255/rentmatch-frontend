@@ -7,6 +7,7 @@ import DropDown from "../ui/dropDown";
 import type { SyntheticEvent } from 'react';
 import { deletePropertyTypeApi } from "../../actions/propertyMaster";
 import { toast } from "../../custom-hooks/use-toast";
+import { useModal } from "../../context/modalProvider";
 
 
 export const getProtoTypeColumns = ({ setSelectedRows, openRowId, setOpenRowId, dropDownref, hasPermissionToEdit, hasPermissionToDelete }: { setSelectedRows?: (rows: any[]) => void; openRowId?: any; setOpenRowId?: (id: any | ((prev: any) => any)) => void; dropDownref?: React.RefObject<any>; hasPermissionToEdit?: boolean; hasPermissionToDelete?: boolean }) => [
@@ -49,6 +50,7 @@ export const getProtoTypeColumns = ({ setSelectedRows, openRowId, setOpenRowId, 
       const { row } = info;
       const queryClient = useQueryClient();
       const navigate = useNavigate();
+      const { openModal, setParameters } = useModal();
 
       const menuItems: Array<{ name: 'Edit' | 'Disable' | 'Active' | 'Remove'; icon: string }> = [];
 
@@ -56,7 +58,7 @@ export const getProtoTypeColumns = ({ setSelectedRows, openRowId, setOpenRowId, 
         menuItems.push({ name: 'Edit', icon: 'PenBoxIcon' });
         menuItems.push({
           name: row?.original?.is_active ? 'Disable' : 'Active',
-          icon: row?.original?.is_active ? 'Cross' : 'Check'
+          icon: row?.original?.is_active ? 'Ban' : 'Check'
         });
       }
 
@@ -125,7 +127,15 @@ export const getProtoTypeColumns = ({ setSelectedRows, openRowId, setOpenRowId, 
             // updateFAQS({id: row.original.id, is_faqflag: !row.original.is_faqflag});
             break;
           case 'Remove':
-            if (row.original._id) deletePropertyType(row.original._id);
+            if (row.original._id) {
+              openModal("remove");
+              setParameters({
+                header: "Are you sure you want to delete this property type?",
+                description: "This property type will be permanently removed.",
+                actionBtn: "Yes, Delete",
+                fn: () => deletePropertyType(row.original._id),
+              });
+            }
             break;
           default:
             break;

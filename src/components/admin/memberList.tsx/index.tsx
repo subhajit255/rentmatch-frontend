@@ -85,31 +85,30 @@ const MemberList = () => {
     pageCount: pageInfo.totalPages ?? -1,
   });
 
-  return <div>
-    <div className="flex flex-col gap-8">
-      <div className="flex w-full flex-col gap-6">
-        <Tabs value={role} onValueChange={val => navigate("/member/" + val)} className="w-full">
-          <div className="flex items-center justify-between w-full">
-            <TabsList>
-              <TabsTrigger value="tenant">Tenant</TabsTrigger>
-              <TabsTrigger value="landlord">Property Owner</TabsTrigger>
-              <TabsTrigger value="property_manager">Property Manager</TabsTrigger>
-            </TabsList>
-          </div>
-          <TabsContent value={role} className="my-8">
-            <CommonTable table={table} isLoading={false} />
-          </TabsContent>
-          {/* <TabsContent value="landlord" className="my-8">
-            <CommonTable table={table} isLoading={false} />
-          </TabsContent>
-          <TabsContent value="property_manager" className="my-8">
-            <CommonTable table={table} isLoading={false} />
-          </TabsContent> */}
-          {!!pageInfo?.totalPages && <Pagination pageInfo={pageInfo} setPage={setPage} />}
-        </Tabs>
+  return (
+    <div className="p-2 sm:p-4 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Member Management</h1>
+        <p className="text-sm text-slate-500 mt-1">
+          View and manage Tenants, Property Owners, and Property Managers, sorted newest first.
+        </p>
       </div>
+
+      <Tabs value={role} onValueChange={(val) => navigate("/member/" + val)} className="w-full">
+        <div className="flex items-center justify-between w-full">
+          <TabsList>
+            <TabsTrigger value="tenant">Tenant</TabsTrigger>
+            <TabsTrigger value="landlord">Property Owner</TabsTrigger>
+            <TabsTrigger value="property_manager">Property Manager</TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value={role} className="my-5">
+          <CommonTable table={table} isLoading={isLoading} />
+        </TabsContent>
+        {!!pageInfo?.totalPages && <Pagination pageInfo={pageInfo} setPage={setPage} />}
+      </Tabs>
     </div>
-  </div>;
+  );
 }
 
 export default MemberList;

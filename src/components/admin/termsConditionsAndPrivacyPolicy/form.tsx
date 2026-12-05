@@ -186,94 +186,129 @@ const TermsConditionsAndPrivacyPolicyAdminForm = () => {
   };
 
   return (
-    <div className="flex flex-col gap-7 my-5 w-full">
-      <div className="text-center text-2xl font-bold">
-        {policyType === "PRIVACY_POLICY"
-          ? "Privacy Policy"
-          : "Terms and Conditions"}{" "}
-        Edit
-      </div>
-      <div className="flex flex-col gap-8 bg-white py-10 px-6 sm:px-10 rounded-xl shadow-lg w-full max-w-[1600px] mx-auto border border-gray-100">
+    <div className="p-2 sm:p-4 max-w-5xl mx-auto w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="name" className="font-medium">
-              Title <Required />
-            </Label>
-            <Input
-              name="title"
-              onChange={handleChange}
-              value={privacyPolicyData?.title}
-              type="text"
-              className="rounded-md p-2"
-              placeholder="Enter Privacy Policy Title"
-            />
-          </div>
-          {errors?.title && <FormError message={errors?.title} />}
-        </div>
-        <div className="flex flex-col gap-2 w-full">
-          <Label htmlFor="role" className="font-medium">
-            Role Type <Required />{" "}
-          </Label>
-          <Select
-            onValueChange={(v) => {
-              setPrivacyPolicyData((p) => ({
-                ...p,
-                role: v as string,
-              }));
-              setErrors((prev) => ({ ...prev, role: "" }));
-            }}
-            value={privacyPolicyData?.role}
+          <button
+            type="button"
+            onClick={redirectToList}
+            className="text-xs font-medium text-[#2B52BA] hover:underline mb-1.5 inline-flex items-center gap-1 cursor-pointer"
           >
-            <SelectTrigger
-              className={
-                errors.role
-                  ? "border-destructive"
-                  : "w-full h-12 py-0 rounded-md bg-white border-border-input bg-background shadow-none "
-              }
-            >
-              <SelectValue placeholder="Select Your Role" />
-            </SelectTrigger>
-            <SelectContent>
-              {memberRoles?.map((role) => (
-                <SelectItem key={role?.id} value={role?.value}>
-                  {role?.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {errors.role && (
-            <p className="text-sm text-destructive">{errors.role}</p>
-          )}
+            &larr; Back to {policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"}
+          </button>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Edit {policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"}
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Update the title, target member role, and rich-text content below.
+          </p>
         </div>
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="description" className="text-lg font-semibold">
+      </div>
+
+      <div className="flex flex-col gap-6 bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-slate-200/90">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="name" className="text-sm font-semibold text-slate-700">
+                Title <Required />
+              </Label>
+              <Input
+                name="title"
+                onChange={handleChange}
+                value={privacyPolicyData?.title}
+                type="text"
+                className="h-11 rounded-xl border-slate-300 px-3.5 text-sm"
+                placeholder={`Enter ${policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"} Title`}
+              />
+            </div>
+            {errors?.title && <FormError message={errors?.title} />}
+          </div>
+
+          <div className="flex flex-col gap-2 w-full">
+            <Label htmlFor="role" className="text-sm font-semibold text-slate-700">
+              Role Type <Required />
+            </Label>
+            <Select
+              onValueChange={(v) => {
+                setPrivacyPolicyData((p) => ({
+                  ...p,
+                  role: v as string,
+                }));
+                setErrors((prev) => ({ ...prev, role: "" }));
+              }}
+              value={privacyPolicyData?.role}
+            >
+              <SelectTrigger
+                className={
+                  errors.role
+                    ? "border-destructive h-11 rounded-xl"
+                    : "w-full h-11 py-0 rounded-xl bg-white border-slate-300 shadow-none"
+                }
+              >
+                <SelectValue placeholder="Select Member Role" />
+              </SelectTrigger>
+              <SelectContent>
+                {memberRoles?.map((role) => (
+                  <SelectItem key={role?.id} value={role?.value}>
+                    {role?.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.role && (
+              <p className="text-sm text-destructive">{errors.role}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <Label htmlFor="description" className="text-sm font-semibold text-slate-700">
             {policyType === "PRIVACY_POLICY"
               ? "Privacy Policy"
               : "Terms and Conditions"}{" "}
             Content <Required />
           </Label>
-          <div className="min-h-[600px] w-full prose prose-lg max-w-none border rounded-lg overflow-hidden">
-            <Editor
-              value={privacyPolicyData?.description}
-              onChange={(content: string) =>
-                setPrivacyPolicyData((prev) => ({
-                  ...prev,
-                  description: content,
-                }))
+          <div className="w-full rounded-xl overflow-hidden">
+            <React.Suspense
+              fallback={
+                <div className="h-[460px] rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+                  Loading editor...
+                </div>
               }
-            />
+            >
+              <Editor
+                value={privacyPolicyData?.description}
+                onChange={(content: string) =>
+                  setPrivacyPolicyData((prev) => ({
+                    ...prev,
+                    description: content,
+                  }))
+                }
+              />
+            </React.Suspense>
           </div>
           {errors?.description && <FormError message={errors?.description} />}
         </div>
-        <Button
-          disabled={isPending}
-          onClick={() => {
-            handleSaveBtn();
-          }}
-          className="mx-auto cursor-pointer text-white rounded-full px-8 py-2 mt-4 w-fit"
-        >
-          {isPending ? "Saving..." : "Update"}
-        </Button>
+
+        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={redirectToList}
+            className="rounded-full px-6 h-10 cursor-pointer"
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isPending}
+            onClick={() => {
+              handleSaveBtn();
+            }}
+            className="cursor-pointer text-white rounded-full px-7 h-10 bg-[#2B52BA] hover:bg-[#234399]"
+          >
+            {isPending ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
       </div>
     </div>
   );

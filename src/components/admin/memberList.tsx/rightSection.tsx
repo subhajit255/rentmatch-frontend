@@ -75,15 +75,15 @@ const RightSection = ({ data }: any) => {
 
 
   return (
-    <div className="w-4/5 flex flex-col gap-4 font-sans">
-      <Tabs value={currTab} onValueChange={handleTabChange} className="w-full">
+    <div className="w-full flex-1 min-w-0 flex flex-col gap-4 font-sans">
+      <Tabs value={currTab} onValueChange={handleTabChange} className="w-full space-y-4">
         {/* Tab headers */}
-        <div className="rounded-md border bg-white p-2">
-          <TabsList className="border-none bg-transparent w-fit gap-1">
+        <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-2xs">
+          <TabsList className="border-none bg-transparent w-fit gap-2">
             {data?.role !== "TENANT" && (
               <TabsTrigger
                 value="Properties"
-                className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+                className="rounded-full px-4 py-1.5 text-sm font-medium data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none cursor-pointer"
               >
                 Properties
               </TabsTrigger>
@@ -92,7 +92,7 @@ const RightSection = ({ data }: any) => {
             {data?.role == "TENANT" && (
               <TabsTrigger
                 value="Posts"
-                className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+                className="rounded-full px-4 py-1.5 text-sm font-medium data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none cursor-pointer"
               >
                 Posts
               </TabsTrigger>
@@ -100,14 +100,14 @@ const RightSection = ({ data }: any) => {
 
             <TabsTrigger
               value="Messages"
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className="rounded-full px-4 py-1.5 text-sm font-medium data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none cursor-pointer"
             >
               Messages
             </TabsTrigger>
 
             <TabsTrigger
               value="Schedule Visits"
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className="rounded-full px-4 py-1.5 text-sm font-medium data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none cursor-pointer"
             >
               Schedule Visits
             </TabsTrigger>
@@ -116,7 +116,7 @@ const RightSection = ({ data }: any) => {
         </div>
 
         {/* Tab contents */}
-        <div className="rounded-md border p-4 bg-white min-h-[70vh]">
+        <div className="rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 bg-white min-h-[420px]">
           {/* Properties tab content */}
           <TabsContent value="Properties">
 

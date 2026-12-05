@@ -26,11 +26,30 @@ const Editor = ({ value, onChange }: EditorProps) => {
   return (
     <div className="w-full custom-editor-container">
       <style>{`
-        .ck-editor__editable_inline {
-          min-height: 600px;
-          padding: 0 30px !important;
+        .custom-editor-container .ck.ck-toolbar {
+          border-top-left-radius: 0.75rem !important;
+          border-top-right-radius: 0.75rem !important;
+          border-color: #e2e8f0 !important;
+          background: #f8fafc !important;
+          padding: 0.35rem 0.5rem !important;
         }
-        .ck-editor {
+        .custom-editor-container .ck.ck-editor__main > .ck-editor__editable {
+          min-height: 460px;
+          max-height: 680px;
+          padding: 20px 28px !important;
+          border-bottom-left-radius: 0.75rem !important;
+          border-bottom-right-radius: 0.75rem !important;
+          border-color: #e2e8f0 !important;
+          font-size: 15px;
+          line-height: 1.7;
+          color: #1e293b;
+        }
+        .custom-editor-container .ck-editor__editable h1 { font-size: 1.5rem; font-weight: 700; margin: 0.75rem 0 0.4rem; }
+        .custom-editor-container .ck-editor__editable h2 { font-size: 1.25rem; font-weight: 600; margin: 0.65rem 0 0.35rem; }
+        .custom-editor-container .ck-editor__editable h3 { font-size: 1.1rem; font-weight: 600; margin: 0.5rem 0 0.3rem; }
+        .custom-editor-container .ck-editor__editable ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+        .custom-editor-container .ck-editor__editable ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+        .custom-editor-container .ck-editor {
           width: 100% !important;
         }
       `}</style>

@@ -8,6 +8,7 @@ import type { SyntheticEvent } from 'react';
 import { deletePropertyTypeApi } from "../../actions/propertyMaster";
 import { toast } from "../../custom-hooks/use-toast";
 import { Badge } from "../ui/badge";
+import { useModal } from "../../context/modalProvider";
 
 
 export const getAllSubscriptionColumns = ({ setSelectedRows, openRowId, setOpenRowId, dropDownref }: { setSelectedRows?: (rows: any[]) => void; openRowId?: any; setOpenRowId?: (id: any | ((prev: any) => any)) => void; dropDownref?: React.RefObject<any> }) => [
@@ -91,6 +92,7 @@ export const getAllSubscriptionColumns = ({ setSelectedRows, openRowId, setOpenR
       const { row } = info;
       const queryClient = useQueryClient();
       const navigate = useNavigate();
+      const { openModal, setParameters } = useModal();
 
       const { mutate: deletePropertyType } = useMutation({
         mutationFn: deletePropertyTypeApi,
@@ -130,7 +132,15 @@ export const getAllSubscriptionColumns = ({ setSelectedRows, openRowId, setOpenR
             // updateFAQS({id: row.original.id, is_faqflag: !row.original.is_faqflag});
             break;
           case 'Remove':
-            if (row.original._id) deletePropertyType(row.original._id);
+            if (row.original._id) {
+              openModal("remove");
+              setParameters({
+                header: "Are you sure you want to delete this item?",
+                description: "This record will be permanently removed.",
+                actionBtn: "Yes, Delete",
+                fn: () => deletePropertyType(row.original._id),
+              });
+            }
             break;
           default:
             break;
@@ -146,7 +156,7 @@ export const getAllSubscriptionColumns = ({ setSelectedRows, openRowId, setOpenR
           className={"w-4 h-4 " + (openRowId === row.original.id ? " text-primary/10" : " text-primary")} />
         {openRowId === row.original._id &&
           <DropDown className="absolute z-[9] right-2 min-w-[150px] top-[calc(100%+5px)]"
-            list={[{ name: 'Edit', icon: 'PenBoxIcon' }, { name: row?.original?.is_active ? 'Disable' : 'Active', icon: row?.original?.is_active ? 'Cross' : 'Check' }, { name: 'Remove', icon: 'DeleteIcon' }]}
+            list={[{ name: 'Edit', icon: 'PenBoxIcon' }, { name: row?.original?.is_active ? 'Disable' : 'Active', icon: row?.original?.is_active ? 'Ban' : 'Check' }, { name: 'Remove', icon: 'DeleteIcon' }]}
             handleAction={handleAction} />}
       </div>
       )

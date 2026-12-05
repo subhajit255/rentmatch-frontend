@@ -85,35 +85,47 @@ const AdminList = () => {
         // console.log("role ::: ", role);
     }, [role])
 
-    return <div>
-        <div className="flex flex-col gap-8">
-            <div className="flex w-full flex-col gap-6">
-                <Tabs value={role} onValueChange={val => navigate("/admin/" + val)} className="w-full">
-                    <div className="flex items-center justify-between w-full">
-                        <TabsList>
-                            <TabsTrigger value="super_admin">Super Admin</TabsTrigger>
-                            <TabsTrigger value="admin">Admin</TabsTrigger>
-                        </TabsList>
-                        {canAddAdmin && (
-                            <Button
-                                onClick={() => navigate("/add-admin/admin")}
-                            >Add { }</Button>
-                        )}
-
-                    </div>
-                    <TabsContent value={role} className="my-8">
-                        {(!!tableData?.length || isLoading) && <CommonTable table={table} isLoading={isLoading} />}
-                        {(!isLoading && !tableData?.length) &&
-                            <div className="flex flex-col gap-4 mx-auto w-fit my-18">
-                                <h3>No admin found</h3>
-                                <Button onClick={() => navigate("/add-admin/admin")} className="w-fit">Add Admin</Button>
-                            </div>
-                        }
-                    </TabsContent>
-                    {!!pageInfo?.totalPages && <Pagination pageInfo={pageInfo} setPage={setPage} />}
-                </Tabs>
+    return <div className="p-2 sm:p-4 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 className="text-2xl font-bold text-slate-900">Admin Management</h1>
+                <p className="text-sm text-slate-500 mt-1">
+                    Manage Super Admin and Admin accounts, sorted newest first.
+                </p>
             </div>
+            {canAddAdmin && (
+                <Button
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => navigate("/add-admin/admin")}
+                >
+                    + Add Admin
+                </Button>
+            )}
         </div>
+
+        <Tabs value={role} onValueChange={val => navigate("/admin/" + val)} className="w-full">
+            <div className="flex items-center justify-between w-full">
+                <TabsList>
+                    <TabsTrigger value="super_admin">Super Admin</TabsTrigger>
+                    <TabsTrigger value="admin">Admin</TabsTrigger>
+                </TabsList>
+            </div>
+            <TabsContent value={role} className="my-5">
+                {(!!tableData?.length || isLoading) ? (
+                    <CommonTable table={table} isLoading={isLoading} />
+                ) : (
+                    <div className="bg-white rounded-xl border border-slate-200 p-10 flex flex-col items-center gap-4 text-center">
+                        <h3 className="text-base font-semibold text-slate-800">No admin accounts found</h3>
+                        {canAddAdmin && (
+                            <Button onClick={() => navigate("/add-admin/admin")} className="w-fit cursor-pointer">
+                                Add Admin
+                            </Button>
+                        )}
+                    </div>
+                )}
+            </TabsContent>
+            {!!pageInfo?.totalPages && <Pagination pageInfo={pageInfo} setPage={setPage} />}
+        </Tabs>
     </div>;
 }
 

@@ -322,25 +322,34 @@ export default function PropertyApprovals() {
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-slate-500">
-            Showing page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
-          </span>
-          <div className="flex items-center gap-2">
+        <div className="pt-4 border-t border-slate-100 flex items-center justify-between w-full">
+          <div className="w-28 flex justify-start">
             <Button
-              size="sm"
               variant="outline"
+              size="sm"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-full border-slate-200 hover:border-slate-300 font-semibold text-xs text-slate-700 px-4 py-1.5 h-9 transition-all flex items-center gap-1.5 shadow-2xs bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
+              Prev
             </Button>
+          </div>
+
+          <span className="text-xs sm:text-sm font-medium text-slate-600 bg-slate-100/90 border border-slate-200/60 px-4 py-1.5 rounded-full shadow-2xs">
+            Page <span className="text-slate-900 font-bold">{pagination.page}</span> of{" "}
+            <span className="text-slate-900 font-bold">{pagination.totalPages}</span>
+          </span>
+
+          <div className="w-28 flex justify-end">
             <Button
-              size="sm"
               variant="outline"
+              size="sm"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              className="rounded-full border-slate-200 hover:border-slate-300 font-semibold text-xs text-slate-700 px-4 py-1.5 h-9 transition-all flex items-center gap-1.5 shadow-2xs bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
+              Next
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>

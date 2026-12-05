@@ -8,6 +8,8 @@ import type { SyntheticEvent } from 'react';
 import { deletePropertyTypeApi } from "../../actions/propertyMaster";
 import { toast } from "../../custom-hooks/use-toast";
 import { Badge } from "../ui/badge";
+import { reviewPmVerificationApi } from "../../actions/userManagement";
+import { Button } from "../ui/button";
 
 
 export const getAllMemberColumns = ({ setSelectedRows, openRowId, setOpenRowId, dropDownref, role = "Tenant", totalItems }:
@@ -164,6 +166,94 @@ export const getAllMemberColumns = ({ setSelectedRows, openRowId, setOpenRowId, 
           </span>
         },
         meta: { className: 'w-40' }
+      }
+    );
+  }
+  if (role === "property_manager") {
+    columns.push(
+      {
+        accessorKey: 'professional_verification',
+        header: 'Verification',
+        cell: (info: CellContext<any, unknown>) => {
+          const pv: any = info.getValue() || {};
+          const status = String(pv?.status || "NOT_SUBMITTED").toUpperCase();
+          const badgeClass =
+            status === "APPROVED"
+              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              : status === "SUBMITTED"
+              ? "bg-amber-50 text-amber-800 border border-amber-200"
+              : status === "REJECTED"
+              ? "bg-rose-50 text-rose-700 border border-rose-200"
+              : "bg-slate-100 text-slate-600 border border-slate-200";
+          const label =
+            status === "APPROVED"
+              ? "Approved"
+              : status === "SUBMITTED"
+              ? "Pending Approval"
+              : status === "REJECTED"
+              ? "Rejected"
+              : "Not Submitted";
+          return (
+            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}`}>
+              {label}
+            </span>
+          );
+        },
+        meta: { className: 'w-40' }
+      },
+      {
+        id: 'pm_approval_actions',
+        header: 'Approval',
+        cell: (info: CellContext<any, unknown>) => {
+          const navigate = useNavigate();
+          const queryClient = useQueryClient();
+          const rowData = info.row.original;
+          const pvStatus = String(rowData?.professional_verification?.status || "NOT_SUBMITTED").toUpperCase();
+
+          const { mutate: approvePm, isPending } = useMutation({
+            mutationFn: () => reviewPmVerificationApi(rowData._id, { status: "APPROVED" }),
+            onSuccess: () => {
+              queryClient.invalidateQueries({ queryKey: ['user_management'] });
+              queryClient.invalidateQueries({ queryKey: ['member-details', rowData._id] });
+              toast({
+                title: "Property Manager Approved",
+                description: "The property manager can now choose a plan and complete onboarding.",
+                variant: "success",
+              });
+            },
+            onError: (err: any) => {
+              toast({
+                title: "Approval Failed",
+                description: err?.response?.data?.message || "Could not approve property manager.",
+                variant: "error",
+              });
+            },
+          });
+
+          return (
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs cursor-pointer"
+                onClick={() => navigate("/member-detail/" + rowData._id)}
+              >
+                Review
+              </Button>
+              {pvStatus === "SUBMITTED" && (
+                <Button
+                  size="sm"
+                  disabled={isPending}
+                  className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                  onClick={() => approvePm()}
+                >
+                  Approve
+                </Button>
+              )}
+            </div>
+          );
+        },
+        meta: { className: 'w-44' }
       }
     );
   }

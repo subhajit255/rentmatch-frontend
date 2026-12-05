@@ -170,8 +170,8 @@ export const getAllAdminColumns = ({ setSelectedRows, openRowId, setOpenRowId, d
             // Explicitly typing this array satisfies the 'actionType' requirement
             const dropDownList: any[] = [
               {
-                name: row?.original?.is_active ? 'Active' : 'Disable',
-                icon: row?.original?.is_active ? 'Check' : 'Cross'
+                name: row?.original?.is_active ? 'Disable' : 'Active',
+                icon: row?.original?.is_active ? 'Ban' : 'Check'
               },
               ...(row.original.role === "ADMIN"
                 ? [{ name: 'Edit Permission' as const, icon: 'Lock' }]

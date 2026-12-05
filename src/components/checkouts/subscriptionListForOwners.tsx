@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLocation } from "react-router-dom";
 import SubscriptionCard from "../cards/subscription";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -102,6 +103,7 @@ const formatHistoryDate = (val?: string) => {
 const HISTORY_LIMIT = 10;
 
 const SubscriptionListForOwners = () => {
+    const location = useLocation();
     const { user, token, updateUser, refreshUser } = useAuth();
     const queryClient = useQueryClient();
     const [params] = useState<{ search?: string }>({});
@@ -121,11 +123,12 @@ const SubscriptionListForOwners = () => {
     });
 
     const isAuthenticated = Boolean(token || localStorage.getItem("auth_token"));
+    const showHistory = isAuthenticated && location.pathname === "/pricing-and-plans";
 
     const { data: historyData, isLoading: historyLoading } = useQuery({
         queryKey: ['subscription-history', user?._id || user?.id, historyPage],
         queryFn: () => getMemberSubscriptionHistoryApi(historyPage, HISTORY_LIMIT),
-        enabled: isAuthenticated,
+        enabled: showHistory,
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
     });
@@ -250,7 +253,7 @@ const SubscriptionListForOwners = () => {
             )}
 
             {/* Subscription History Section */}
-            {isAuthenticated && (
+            {showHistory && (
                 <div className="mt-12 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-7">
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div className="flex items-center gap-2.5">

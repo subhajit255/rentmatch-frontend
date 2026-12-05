@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import PropertyTypeCard from "./PropertyTypeCard";
 import PropertyListing from "./PropertyListing";
+import PmDashboardCards from "../propertyManager/PmDashboardCards";
 import { Card, CardContent } from "../ui/card";
 import { IMAGES } from "../../assets";
 import PercentageViewer from "../ChildComponent/PercentageViewer";
@@ -224,6 +225,14 @@ const Dashboard = () => {
     button1Link = "/data-and-analytics";
     button2Text = "Manage Plans";
     button2Link = "/subscription/plans";
+  } else if (user?.role === "PROPERTY MANAGER" && !user?.onboarding_completed) {
+    bannerTitle = `Welcome, ${user?.first_name || "Property Manager"}! 👋`;
+    bannerDesc =
+      "Complete your professional account verification, administrator approval, and plan setup to unlock all agency tools.";
+    button1Text = "Complete Account Verification";
+    button1Link = "/account-verification";
+    button2Text = "View Onboarding Steps";
+    button2Link = "/account-verification";
   } else if (user?.role === "LANDLORD" || user?.role === "PROPERTY MANAGER") {
     bannerTitle = `Welcome back, ${user?.first_name || "Owner"}! 👋`;
     bannerDesc =
@@ -483,6 +492,9 @@ const Dashboard = () => {
             </div>
           ))}
         </div>
+
+        {/* Property Manager Agency, Feed & Team Cards */}
+        {user?.role === "PROPERTY MANAGER" && <PmDashboardCards />}
 
         {/* Property Types */}
         {!countKpiLoading ? (

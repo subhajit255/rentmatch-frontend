@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   ChevronDown,
+  Lock,
 } from "lucide-react";
 import { NavigationItem } from "../types";
 import { useAuth } from "../../context/AuthContext";
@@ -157,18 +158,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, onNavigate }
     // return location.pathname.startsWith(path);
   };
 
+  const isPmOnboardingLocked =
+    user?.role === "PROPERTY MANAGER" && !user?.onboarding_completed;
+
   return (
     <>
       <div className=" flex flex-col gap-2 ">
         <div className="py-2 mx-[20px] border-b border-border">
           <img src={IMAGES?.logo2} alt="Rentmatch logo" className="relative w-[140px] h-[35px] md:w-[150px] md:h-[30px] object-contain" />
         </div>
-        <div className="py-2 px-[20px] h-[calc(100dvh-73px)] overflow-y-auto thin-scrollbar ">
+        <div className="py-2 px-4 h-[calc(100dvh-73px)] overflow-y-auto thin-scrollbar ">
           <div className="flex flex-col gap-1">
             {SidebarContents?.map((section: any[], index) => (
               <div
                 key={index}
-                className={`py-6 first:pt-0 first:border-b border-border flex flex-col gap-2 last:mb-3`}
+                className={`py-5 first:pt-0 first:border-b border-border flex flex-col gap-1.5 last:mb-3`}
               >
                 {section?.map(
                   (item, i) => {
@@ -176,35 +180,55 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, onNavigate }
                       !!item.children && item.children.length > 0;
                     const isExpanded = !!openMenus[item.id];
                     const isActive = location.pathname === item.to;
+                    const isItemLocked =
+                      isPmOnboardingLocked &&
+                      item.to !== "/dashboard" &&
+                      item.to !== "/account-verification";
 
                     return (
                       <li key={"" + index + i} className="list-none">
                         <Link
-                          to={hasChildren ? "#" : item.to}
+                          to={isItemLocked ? "/account-verification" : hasChildren ? "#" : item.to}
                           onClick={(e) => {
+                            if (isItemLocked) {
+                              onNavigate?.();
+                              return;
+                            }
                             toggleSubmenu(e, item.id, hasChildren);
                             if (!hasChildren) onNavigate?.();
                           }}
-                          className={`flex items-center justify-between px-3 py-2 rounded-md transition-all ${isActive
-                            ? "bg-primary/10 text-primary font-semibold"
-                            : "text-muted-foreground hover:bg-accent"
-                            }`}
+                          title={
+                            isItemLocked
+                              ? "Complete Account Verification to unlock this section"
+                              : undefined
+                          }
+                          className={`flex items-center justify-between px-2.5 py-2 rounded-md transition-all ${
+                            isItemLocked
+                              ? "opacity-45 cursor-not-allowed text-muted-foreground"
+                              : isActive
+                              ? "bg-primary/10 text-primary font-semibold"
+                              : "text-muted-foreground hover:bg-accent"
+                          }`}
                         >
-                          <div className="flex gap-3 items-center">
+                          <div className="flex gap-2.5 items-center min-w-0">
                             <Icon
                               name={item?.icon}
                               fill="none"
-                              className="w-4 h-4 text-primary"
+                              className="w-4 h-4 text-primary shrink-0"
                             />
-                            <span className="font-medium tracking-tight text-base">
+                            <span className="font-medium tracking-tight text-sm whitespace-nowrap truncate">
                               {item?.title}
                             </span>
                           </div>
 
-                          {hasChildren && (
-                            <ChevronDown
-                              className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-                            />
+                          {isItemLocked ? (
+                            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          ) : (
+                            hasChildren && (
+                              <ChevronDown
+                                className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                              />
+                            )
                           )}
                         </Link>
 
@@ -221,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, onNavigate }
                                     <Link
                                       to={childItem?.to}
                                       onClick={() => onNavigate?.()}
-                                      className={`flex gap-3 items-center py-2 px-3 rounded-md text-sm hover:text-primary transition-colors 
+                                      className={`flex gap-2.5 items-center py-1.5 px-2.5 rounded-md text-[13px] whitespace-nowrap hover:text-primary transition-colors 
                                 ${childActive
                                           ? "text-primary font-medium bg-primary/5"
                                           : "text-muted-foreground hover:text-primary hover:bg-accent"
@@ -231,9 +255,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle, onNavigate }
                                       <Icon
                                         name={childItem?.icon}
                                         fill="none"
-                                        className="w-3 h-3"
+                                        className="w-3 h-3 shrink-0"
                                       />
-                                      <span>{childItem?.title}</span>
+                                      <span className="truncate">{childItem?.title}</span>
                                     </Link>
                                   </li>
                                 );
