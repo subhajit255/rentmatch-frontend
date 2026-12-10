@@ -6,6 +6,8 @@ import Icon from "../../icons/icon";
 
 import { ownerDetailsbyPMType } from "@/src/types/property";
 import { Required } from "../../ui/miscellenious";
+import GooglePlacesAutocomplete from "../../autoCompleteGoogle";
+import { useGoogleMaps } from "../../../context/GoogleMapsProvider";
 
 /* ----------------------- PROPS ----------------------- */
 
@@ -22,6 +24,7 @@ const OwnerDetailsByPM: React.FC<OwnerInformationProps> = ({
     ownerInfo,
     setOwnerInfo,
 }) => {
+    const { isLoaded } = useGoogleMaps();
     /* ----------------------- HANDLERS ----------------------- */
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -88,12 +91,22 @@ const OwnerDetailsByPM: React.FC<OwnerInformationProps> = ({
 
             <div className="flex flex-col gap-2">
                 <Label>Owner address</Label>
-                <Input
-                    name="full_address"
-                    value={ownerInfo.full_address}
-                    onChange={handleChange}
-                    placeholder="Search for an Australian address..."
-                />
+                {isLoaded ? (
+                    <GooglePlacesAutocomplete
+                        value={ownerInfo.full_address || ""}
+                        placeholder="Search for an Australian address..."
+                        onChange={(val) =>
+                            setOwnerInfo((prev) => ({ ...prev, full_address: val }))
+                        }
+                    />
+                ) : (
+                    <Input
+                        name="full_address"
+                        value={ownerInfo.full_address}
+                        onChange={handleChange}
+                        placeholder="Search for an Australian address..."
+                    />
+                )}
             </div>
         </div>
     );

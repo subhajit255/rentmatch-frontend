@@ -670,14 +670,12 @@ const PropertyAddForm = () => {
           );
 
         case "8":
-          if (user?.role === "PROPERTY MANAGER") {
-            return (
-              <OwnerDetailsByPM
-                ownerInfo={ownerInfo}
-                setOwnerInfo={setOwnerInfo}
-              />
-            );
-          }
+          return (
+            <OwnerDetailsByPM
+              ownerInfo={ownerInfo}
+              setOwnerInfo={setOwnerInfo}
+            />
+          );
         default:
           return null;
       }
@@ -739,14 +737,7 @@ const PropertyAddForm = () => {
         </div>
       )}
       <div className="flex flex-col gap-6">
-        {propertyBasicTab
-          .filter((tab) => {
-            if (tab.id === "8") {
-              return user?.role === "PROPERTY MANAGER";
-            }
-            return true;
-          })
-          .map((tab) => (
+        {propertyBasicTab.map((tab) => (
             <div
               key={tab.id}
               className="bg-white rounded-lg shadow-sm hover:shadow-lg p-6 flex flex-col gap-5"
