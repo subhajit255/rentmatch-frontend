@@ -41,3 +41,8 @@ export const getChatPreferencesApi = async (targetUserId?: string) => {
   const res = await api.get(url);
   return res.data;
 };
+
+export const getBlockedUsersApi = async () => {
+  const res = await api.get("/message/blocked-users");
+  return res.data;
+};

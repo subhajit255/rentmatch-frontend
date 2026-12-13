@@ -73,6 +73,7 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
       const nextMuted = Boolean(res?.result?.is_muted);
       queryClient.invalidateQueries({ queryKey: ["chat-preferences", otherUserId] });
       queryClient.invalidateQueries({ queryKey: ["chat-list"] });
+      queryClient.invalidateQueries({ queryKey: ["blocked-users"] });
       setDropdownOpen(false);
       toast({
         title: nextMuted ? "Conversation Muted" : "Conversation Unmuted",
@@ -97,6 +98,7 @@ const ChatWindow = ({ selectedForChat, showOnMobile = true, onBack }: { selected
       const nextBlocked = Boolean(res?.result?.is_blocked);
       queryClient.invalidateQueries({ queryKey: ["chat-preferences", otherUserId] });
       queryClient.invalidateQueries({ queryKey: ["chat-list"] });
+      queryClient.invalidateQueries({ queryKey: ["blocked-users"] });
       setDropdownOpen(false);
       toast({
         title: nextBlocked ? `${targetName} Blocked` : `${targetName} Unblocked`,

@@ -4,6 +4,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "../../custom-hooks/use-toast";
 import FeedbackModal from "../feedback-admin-tenent/feedbackForm";
 import { useAuth } from "../../context/AuthContext";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getBlockedUsersApi, toggleBlockChatApi } from "../../actions/chatApis";
 
 interface BlockedItem {
   id: string;
@@ -12,6 +14,7 @@ interface BlockedItem {
 
 const RentMatchSettings: React.FC = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // Load persistent settings or default to the exact visual state in the reference image
   const [emailNotifActive, setEmailNotifActive] = useState<boolean>(() => {
@@ -67,16 +70,47 @@ const RentMatchSettings: React.FC = () => {
     }
   });
 
-  // Blocked users management
-  const [blockedUsers, setBlockedUsers] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("rentmatch_blocked_chats") || "[]");
-    } catch {
-      return [];
-    }
+  // Blocked users management from backend API
+  const { data: blockedUsersData, isLoading: isBlockedLoading } = useQuery({
+    queryKey: ["blocked-users"],
+    queryFn: getBlockedUsersApi,
+    enabled: Boolean(user),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
   });
 
+  const blockedUsers: Array<{
+    _id: string;
+    full_name: string;
+    email?: string;
+    role?: string;
+    profile_image?: string;
+  }> = blockedUsersData?.result?.users ?? [];
+  const blockedCount: number = blockedUsersData?.result?.count ?? blockedUsers.length;
+
   const [manageBlockedOpen, setManageBlockedOpen] = useState(false);
+
+  const { mutate: unblockUser, isPending: isUnblocking } = useMutation({
+    mutationFn: (targetUserId: string) =>
+      toggleBlockChatApi({ targetUserId, isBlocked: false }),
+    onSuccess: (_res, targetUserId) => {
+      queryClient.invalidateQueries({ queryKey: ["blocked-users"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-preferences", targetUserId] });
+      queryClient.invalidateQueries({ queryKey: ["chat-list"] });
+      toast({
+        title: "User Unblocked",
+        description: "User has been removed from your blocked list.",
+        variant: "success",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Unblock Failed",
+        description: err?.response?.data?.message || "Could not unblock user.",
+        variant: "error",
+      });
+    },
+  });
 
   // Sync state to localStorage
   useEffect(() => {
@@ -104,14 +138,8 @@ const RentMatchSettings: React.FC = () => {
   }, [aliasActive]);
 
   const handleUnblock = (idToUnblock: string) => {
-    const nextBlocked = blockedUsers.filter((id) => id !== idToUnblock);
-    setBlockedUsers(nextBlocked);
-    localStorage.setItem("rentmatch_blocked_chats", JSON.stringify(nextBlocked));
-    toast({
-      title: "User Unblocked",
-      description: "User has been removed from your blocked list.",
-      variant: "success",
-    });
+    if (isUnblocking) return;
+    unblockUser(idToUnblock);
   };
 
   // Generate dynamic alias label based on user or fallback to reference image
@@ -299,7 +327,7 @@ const RentMatchSettings: React.FC = () => {
                 onClick={() => setManageBlockedOpen(true)}
                 className="px-5 py-1.5 rounded-full border border-slate-700 text-slate-800 text-sm font-medium hover:bg-slate-50 active:scale-98 transition-all"
               >
-                Manage {blockedUsers.length} blocked
+                Manage {blockedCount} blocked
               </button>
             </div>
           </div>
@@ -343,7 +371,7 @@ const RentMatchSettings: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-slate-700" />
                 <Dialog.Title className="text-lg font-semibold text-gray-900">
-                  Blocked Users ({blockedUsers.length})
+                  Blocked Users ({blockedCount})
                 </Dialog.Title>
               </div>
               <Dialog.Close asChild>
@@ -353,7 +381,11 @@ const RentMatchSettings: React.FC = () => {
               </Dialog.Close>
             </div>
 
-            {blockedUsers.length === 0 ? (
+            {isBlockedLoading ? (
+              <div className="py-8 text-center text-sm text-gray-500">
+                Loading blocked users...
+              </div>
+            ) : blockedUsers.length === 0 ? (
               <div className="py-8 text-center text-gray-500">
                 <UserCheck className="w-10 h-10 mx-auto text-gray-300 mb-2" />
                 <p className="font-medium text-gray-700">No Blocked Users</p>
@@ -363,19 +395,24 @@ const RentMatchSettings: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                {blockedUsers.map((id) => (
+                {blockedUsers.map((blockedUser) => (
                   <div
-                    key={id}
+                    key={blockedUser._id}
                     className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-gray-800">User ID: {id.slice(0, 10)}...</p>
-                      <p className="text-xs text-gray-400">Blocked from messaging you</p>
+                    <div className="min-w-0 pr-3">
+                      <p className="text-sm font-medium text-gray-800 truncate">
+                        {blockedUser.full_name}
+                      </p>
+                      <p className="text-xs text-gray-400 truncate">
+                        {blockedUser.role ? `${blockedUser.role} · ` : ""}Blocked from messaging you
+                      </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleUnblock(id)}
-                      className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors"
+                      disabled={isUnblocking}
+                      onClick={() => handleUnblock(blockedUser._id)}
+                      className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       Unblock
                     </button>
