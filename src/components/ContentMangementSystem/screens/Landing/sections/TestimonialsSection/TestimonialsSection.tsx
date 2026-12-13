@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { Card, CardContent } from "../../../../../ui/card";
@@ -8,63 +8,49 @@ import Slider from "react-slick";
 import { useQuery } from "@tanstack/react-query";
 import { getFeedbackCms } from "../../../../../../actions/cms/cmsPageApis";
 
+const WORD_LIMIT = 25;
+const CHAR_LIMIT = 140;
+
+const TestimonialText = ({ text }: { text?: string }) => {
+  const [expanded, setExpanded] = useState(false);
+  const raw = (text || "").trim() || "N/A";
+  const words = raw.split(/\s+/);
+  const exceedsWords = words.length > WORD_LIMIT;
+  const exceedsChars = raw.length > CHAR_LIMIT;
+  const isLong = exceedsWords || exceedsChars;
+
+  let displayText = raw;
+  if (isLong && !expanded) {
+    if (exceedsWords) {
+      displayText = `${words.slice(0, WORD_LIMIT).join(" ")}...`;
+    } else {
+      displayText = `${raw.slice(0, CHAR_LIMIT)}...`;
+    }
+  }
+
+  return (
+    <div className="min-w-0">
+      <p className="font-sans font-normal text-primary-foreground text-xs md:text-sm tracking-[0] leading-[21.6px] break-words [overflow-wrap:anywhere]">
+        {displayText}
+      </p>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-1.5 text-xs font-semibold text-primary hover:underline cursor-pointer"
+        >
+          {expanded ? "Show less" : "Load more"}
+        </button>
+      )}
+    </div>
+  );
+};
+
 const TestimonialsSection = () => {
   const [ref, inView] = useInView({
     triggerOnce: true, // Trigger animation only once
     threshold: 0.3, // Trigger when 10% of the image is visible
   });
-  const settings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 4,
-    slidesToScroll: 1,
-    autoplay: true, // Enable autoplay
-    autoplaySpeed: 3000, // Duration for each slide (in milliseconds)
-    responsive: [
-      {
-        breakpoint: 600,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 1000,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-        },
-      },
-    ],
-  };
-  // const testimonials = [
-  //   {
-  //     avatar: IMAGES.dummy_img,
-  //     name: "Annette Black",
-  //     title: "CEO Themesflat",
-  //   },
-  //   {
-  //     avatar: IMAGES.dummy_img,
-  //     name: "John Smith",
-  //     title: "Property Manager",
-  //   },
-  //   {
-  //     avatar: IMAGES.dummy_img,
-  //     name: "Sarah Johnson",
-  //     title: "Real Estate Agent",
-  //   },
-  //   {
-  //     avatar: IMAGES.dummy_img,
-  //     name: "Michael Brown",
-  //     title: "Investment Advisor",
-  //   },
-  //   {
-  //     avatar: IMAGES.dummy_img,
-  //     name: "Michael Brown",
-  //     title: "Investment Advisor",
-  //   },
-  // ];
 
   // ___CALLING API LOGICS ________
   const { data, isLoading, isError } = useQuery({
@@ -77,15 +63,45 @@ const TestimonialsSection = () => {
   if (isLoading) {
     return <div>Loading...</div>;
   }
-  console.log(data, "<-- cms feedback");
+
+  const testimonials = data?.result ?? [];
+  const totalSlides = testimonials.length;
+  const desktopSlides = Math.min(4, Math.max(1, totalSlides));
+
+  const settings = {
+    dots: totalSlides > 1,
+    infinite: totalSlides > desktopSlides,
+    speed: 500,
+    slidesToShow: desktopSlides,
+    slidesToScroll: 1,
+    autoplay: totalSlides > 1,
+    autoplaySpeed: 3000,
+    responsive: [
+      {
+        breakpoint: 1024,
+        settings: {
+          slidesToShow: Math.min(2, Math.max(1, totalSlides)),
+          slidesToScroll: 1,
+          infinite: totalSlides > Math.min(2, Math.max(1, totalSlides)),
+        },
+      },
+      {
+        breakpoint: 640,
+        settings: {
+          slidesToShow: 1,
+          slidesToScroll: 1,
+          infinite: totalSlides > 1,
+        },
+      },
+    ],
+  };
 
   return (
     <>
       {!isLoading &&
       !isError &&
       data &&
-      data?.result &&
-      data?.result.length > 0 ? (
+      testimonials.length > 0 ? (
         <section className="h-full relative py-12 px-4">
           <div className="flex flex-col gap-12 max-w-7xl mx-auto">
             <header className="flex flex-col gap-1">
@@ -135,25 +151,21 @@ const TestimonialsSection = () => {
                       testimonial?.avatar;
 
                     return (
-                      <div key={index} className="px-2 m-3">
+                      <div key={testimonial?._id || index} className="px-2 py-3">
                         <Card
-                          className="bg-white rounded-[20px] shadow-[0px_0px_34px_#00000014] border-0 border border-card-border"
+                          className="w-full max-w-[320px] sm:max-w-[340px] mx-auto bg-white rounded-[20px] shadow-[0px_0px_34px_#00000014] border border-card-border overflow-hidden"
                         >
-                          <CardContent className="flex flex-col gap-3 p-4 md:p-[30px]">
+                          <CardContent className="flex flex-col gap-3 p-6 md:p-[30px] min-w-0">
                             <img
                               className="w-10 h-10 md:w-[60px] md:h-[60px]"
                               alt="Quote icon"
                               src={IMAGES.quote}
                             />
 
-                            <div className="flex flex-col gap-6">
-                              <p className="font-sans font-normal text-primary-foreground text-xs md:text-sm tracking-[0] leading-[21.6px]">
-                                {(testimonial.subject?.length ?? 0) > 400
-                                  ? `${testimonial.subject?.substring(0, 400)}...`
-                                  : testimonial.subject || "N/A"}
-                              </p>
+                            <div className="flex flex-col gap-6 min-w-0">
+                              <TestimonialText text={testimonial.subject} />
 
-                              <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
                                 {userImage ? (
                                   <img
                                     className="w-12 h-12 md:w-14 md:h-14 object-cover rounded-full flex-shrink-0"
