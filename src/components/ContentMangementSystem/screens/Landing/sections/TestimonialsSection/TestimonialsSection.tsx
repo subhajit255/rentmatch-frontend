@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { Card, CardContent } from "../../../../../ui/card";
@@ -48,9 +48,18 @@ const TestimonialText = ({ text }: { text?: string }) => {
 
 const TestimonialsSection = () => {
   const [ref, inView] = useInView({
-    triggerOnce: true, // Trigger animation only once
-    threshold: 0.3, // Trigger when 10% of the image is visible
+    triggerOnce: true,
+    threshold: 0.3,
   });
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280,
+  );
+
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // ___CALLING API LOGICS ________
   const { data, isLoading, isError } = useQuery({
@@ -66,34 +75,19 @@ const TestimonialsSection = () => {
 
   const testimonials = data?.result ?? [];
   const totalSlides = testimonials.length;
-  const desktopSlides = Math.min(4, Math.max(1, totalSlides));
+  const maxForViewport =
+    viewportWidth < 640 ? 1 : viewportWidth < 1024 ? 2 : 4;
+  const slidesToShow = Math.min(maxForViewport, Math.max(1, totalSlides));
 
   const settings = {
     dots: totalSlides > 1,
-    infinite: totalSlides > desktopSlides,
+    infinite: totalSlides > slidesToShow,
     speed: 500,
-    slidesToShow: desktopSlides,
+    slidesToShow,
     slidesToScroll: 1,
-    autoplay: totalSlides > 1,
+    autoplay: totalSlides > slidesToShow,
     autoplaySpeed: 3000,
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: Math.min(2, Math.max(1, totalSlides)),
-          slidesToScroll: 1,
-          infinite: totalSlides > Math.min(2, Math.max(1, totalSlides)),
-        },
-      },
-      {
-        breakpoint: 640,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-          infinite: totalSlides > 1,
-        },
-      },
-    ],
+    arrows: false,
   };
 
   return (
@@ -115,9 +109,9 @@ const TestimonialsSection = () => {
 
             <div
               ref={ref}
-              className={`grid grid-cols-1 gap-4 md:gap-[22px] ${inView ? "animate__animated animate__slideInLeft" : ""}`}
+              className={`w-full min-w-0 ${inView ? "animate__animated animate__slideInLeft" : ""}`}
             >
-              <Slider {...settings}>
+              <Slider key={`testimonials-slider-${slidesToShow}`} {...settings}>
                 {data?.result.map(
                   (
                     testimonial: {
@@ -178,12 +172,12 @@ const TestimonialsSection = () => {
                                   </div>
                                 )}
 
-                                <div className="flex flex-col justify-center gap-[4px]">
-                                  <div className="flex flex-col gap-0.5">
-                                    <h3 className="font-sans font-bold text-foreground text-sm md:text-lg tracking-[0] leading-[25.2px]">
+                                <div className="flex flex-col justify-center gap-[4px] min-w-0 flex-1">
+                                  <div className="flex flex-col gap-0.5 min-w-0">
+                                    <h3 className="font-sans font-bold text-foreground text-sm md:text-lg tracking-[0] leading-[25.2px] truncate">
                                       {fullName}
                                     </h3>
-                                    <p className="font-caption-caption-02 text-muted-foreground text-xs tracking-[var(--caption-caption-02-letter-spacing)] leading-[var(--caption-caption-02-line-height)]">
+                                    <p className="font-caption-caption-02 text-muted-foreground text-xs tracking-[var(--caption-caption-02-letter-spacing)] leading-[var(--caption-caption-02-line-height)] truncate">
                                       {testimonial.role}
                                     </p>
                                   </div>
