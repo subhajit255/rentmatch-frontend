@@ -445,7 +445,11 @@ const ExploreProperties = () => {
                     "h-[500px] overflow-y-auto thin-scrollbar pr-3",
                   )}
                 >
-                  {list && list.length > 0 ? (
+                  {isLoading ? (
+                    <div className="col-span-full flex justify-center items-center py-20 text-sm text-slate-500">
+                      Loading properties...
+                    </div>
+                  ) : list && list.length > 0 ? (
                     list
                       .filter(
                         (p: any) => p.status === "APPROVED",
@@ -493,7 +497,11 @@ const ExploreProperties = () => {
                   // }}
                 >
                   <div className="grid sm: grid-cols-1 xl:grid-cols-2">
-                    {list && list.length > 0 ? (
+                    {isLoading ? (
+                    <div className="col-span-full flex justify-center items-center py-20 text-sm text-slate-500">
+                      Loading properties...
+                    </div>
+                  ) : list && list.length > 0 ? (
                       list
                         .filter(
                           (p: any) => p.status === "APPROVED",
