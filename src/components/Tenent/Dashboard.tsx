@@ -368,7 +368,7 @@ const Dashboard = () => {
                 >
                   {button2Text}
                 </Link>
-                {isTenant && (
+                {user?.role === "TENANT" && (
                   <button
                     type="button"
                     onClick={() => openMatchingPreferencesModal()}
