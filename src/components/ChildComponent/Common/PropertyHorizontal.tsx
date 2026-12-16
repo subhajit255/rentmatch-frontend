@@ -1,6 +1,6 @@
 import React, { MouseEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Car } from "lucide-react";
+import { MapPin, Car, SlidersHorizontal } from "lucide-react";
 import { Badge } from "./../../ui/badge";
 import { Card, CardContent } from "./../../ui/card";
 import { IMAGES } from "../../../assets/index";
@@ -126,25 +126,58 @@ const PropertyHorizontal: React.FC<PropertyHorizontalProps> = ({
               {property?.property_details?.basic?.listing_headline || property?.property_details?.basic?.property_name}
             </h3>
 
-            {/* Match Percentage Badge - Navigates to match breakdown (only for tenants/renters) */}
-            {shouldShowMatch && (
-              <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const propId = property?._id || id;
-                  navigate(`/property-match/${propId}`, { state: { property } });
-                }}
-                className="bg-[#E8F8EE] hover:bg-[#D1F2DE] transition-colors cursor-pointer text-[#065F46] rounded-2xl px-2.5 py-1 flex flex-col items-center justify-center shrink-0 group shadow-2xs"
-                title="Click to view full match score breakdown"
-              >
-                <span className="font-bold text-xs leading-tight group-hover:underline">
-                  {property?.matching_percentage ?? property?.matchPercentage ?? property?.matchScore ?? property?.match_percentage ?? property?.match ?? 92}%
-                </span>
-                <span className="font-semibold text-[10px] leading-none">
-                  match
-                </span>
-              </div>
-            )}
+            {/* Match Percentage Badge or Add Preference CTA (only for tenants/renters) */}
+            {shouldShowMatch && (() => {
+              const rawScore =
+                property?.matching_percentage ??
+                property?.matchPercentage ??
+                property?.matchScore ??
+                property?.match_percentage ??
+                property?.match;
+              const hasScore =
+                rawScore !== null &&
+                rawScore !== undefined &&
+                rawScore !== "" &&
+                !isNaN(Number(rawScore));
+
+              if (!hasScore) {
+                return (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openMatchingPreferencesModal();
+                    }}
+                    className="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition-colors cursor-pointer text-primary rounded-full px-2.5 py-1 flex items-center gap-1 shrink-0 shadow-2xs"
+                    title="Add your rental preferences to see match percentage"
+                  >
+                    <SlidersHorizontal className="w-3 h-3" />
+                    <span className="font-semibold text-[11px] leading-none whitespace-nowrap">
+                      Add preference
+                    </span>
+                  </button>
+                );
+              }
+
+              return (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const propId = property?._id || id;
+                    navigate(`/property-match/${propId}`, { state: { property } });
+                  }}
+                  className="bg-[#E8F8EE] hover:bg-[#D1F2DE] transition-colors cursor-pointer text-[#065F46] rounded-2xl px-2.5 py-1 flex flex-col items-center justify-center shrink-0 group shadow-2xs"
+                  title="Click to view full match score breakdown"
+                >
+                  <span className="font-bold text-xs leading-tight group-hover:underline">
+                    {Math.round(Number(rawScore))}%
+                  </span>
+                  <span className="font-semibold text-[10px] leading-none">
+                    match
+                  </span>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="flex flex-col gap-1.5 mb-2">

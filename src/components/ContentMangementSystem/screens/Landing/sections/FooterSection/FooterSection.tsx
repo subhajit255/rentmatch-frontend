@@ -128,16 +128,20 @@ const FooterSection = () => {
           <div>© 2026 RentMatch. All rights reserved.</div>
           <div className="flex items-center gap-6 sm:gap-8">
             <Link
-              to="/policy/privacy-policy"
+              to="/legal/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
             >
               Privacy Policy
             </Link>
             <Link
-              to="/policy/terms-and-conditions"
+              to="/legal/terms-and-conditions"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
             >
-              Terms & Conditions
+              Terms &amp; Conditions
             </Link>
           </div>
         </div>

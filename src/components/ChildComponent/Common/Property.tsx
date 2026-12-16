@@ -1,6 +1,6 @@
 import React, { MouseEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookmarkIcon, MapPinIcon, Car } from "lucide-react";
+import { BookmarkIcon, MapPinIcon, Car, SlidersHorizontal } from "lucide-react";
 import { Badge } from "./../../ui/badge";
 import { Button } from "./../../ui/button";
 import { Card, CardContent } from "./../../ui/card";
@@ -239,38 +239,55 @@ const Property: React.FC<PropertyProps> = ({
             </div>
           </div>
 
-          {/* Match Percentage Badge - Navigates to match breakdown (only for tenants/renters) */}
-          {shouldShowMatch && (
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                const propId = property?._id || id;
-                navigate(`/property-match/${propId}`, { state: { property } });
-              }}
-              className="mt-2 w-full bg-[#E8F8EE] hover:bg-[#D1F2DE] transition-colors cursor-pointer text-[#065F46] rounded-xl py-1.5 px-3 flex items-center justify-center group shadow-2xs"
-              title="Click to view full match score breakdown"
-            >
-              <span className="font-bold text-xs tracking-wide group-hover:underline">
-                {property?.matching_percentage ??
-                  property?.matchPercentage ??
-                  property?.matchScore ??
-                  property?.match_percentage ??
-                  property?.match ??
-                  (id
-                    ? 88 +
-                      (Math.abs(
-                        typeof id === "string"
-                          ? id
-                              .split("")
-                              .reduce((acc, c) => acc + c.charCodeAt(0), 0)
-                          : Number(id),
-                      ) %
-                        10)
-                    : 92)}
-                % match
-              </span>
-            </div>
-          )}
+          {/* Match Percentage Badge or Add Preference CTA (only for tenants/renters) */}
+          {shouldShowMatch && (() => {
+            const rawScore =
+              property?.matching_percentage ??
+              property?.matchPercentage ??
+              property?.matchScore ??
+              property?.match_percentage ??
+              property?.match;
+            const hasScore =
+              rawScore !== null &&
+              rawScore !== undefined &&
+              rawScore !== "" &&
+              !isNaN(Number(rawScore));
+
+            if (!hasScore) {
+              return (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openMatchingPreferencesModal();
+                  }}
+                  className="mt-2 w-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition-colors cursor-pointer text-primary rounded-xl py-1.5 px-3 flex items-center justify-center gap-1.5 shadow-2xs"
+                  title="Add your rental preferences to see match percentage"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span className="font-semibold text-xs tracking-wide">
+                    Add preference
+                  </span>
+                </button>
+              );
+            }
+
+            return (
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const propId = property?._id || id;
+                  navigate(`/property-match/${propId}`, { state: { property } });
+                }}
+                className="mt-2 w-full bg-[#E8F8EE] hover:bg-[#D1F2DE] transition-colors cursor-pointer text-[#065F46] rounded-xl py-1.5 px-3 flex items-center justify-center group shadow-2xs"
+                title="Click to view full match score breakdown"
+              >
+                <span className="font-bold text-xs tracking-wide group-hover:underline">
+                  {Math.round(Number(rawScore))}% match
+                </span>
+              </div>
+            );
+          })()}
         </div>
       </CardContent>
     </Card>

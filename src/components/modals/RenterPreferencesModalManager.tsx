@@ -1,16 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../context/AuthContext";
 import { getTenantPreferencesApi } from "../../actions/tenantPreferences";
 import MatchingPreferencesModal from "./MatchingPreferencesModal";
-
-const PROPERTY_RELATED_ROUTES = [
-  "/dashboard",
-  "/explore-properties",
-  "/saved-properties",
-  "/my-posts",
-  "/find-property",
-];
 
 export const openMatchingPreferencesModal = () => {
   window.dispatchEvent(new CustomEvent("open-matching-preferences"));
@@ -18,56 +10,24 @@ export const openMatchingPreferencesModal = () => {
 
 const RenterPreferencesModalManager: React.FC = () => {
   const { user } = useAuth();
-  const location = useLocation();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const [hasCompleted, setHasCompleted] = useState<boolean | null>(null);
 
-  // Check if current user has already set up their matching preferences
+  // Sync preference status quietly without auto-opening the modal
   const checkPreferences = useCallback(async () => {
-    if (!user || user.role !== "TENANT") {
-      setHasCompleted(true);
-      return;
-    }
-
+    if (!user || user.role !== "TENANT") return;
     try {
-      const res = await getTenantPreferencesApi(user.id || user._id);
-      setHasCompleted(res.hasSetup);
-
-      // If not completed yet, and on a property-related page, open the popup
-      if (!res.hasSetup) {
-        const isPropertyPage = PROPERTY_RELATED_ROUTES.some((route) =>
-          location.pathname.startsWith(route)
-        );
-        if (isPropertyPage) {
-          setIsOpen(true);
-        }
-      }
+      await getTenantPreferencesApi(user.id || user._id);
     } catch {
-      // In case of error, default to true to not block UI
-      setHasCompleted(false);
+      // Ignore silent background check errors
     }
-  }, [user, location.pathname]);
+  }, [user]);
 
-  // Check on user change / login
   useEffect(() => {
     checkPreferences();
   }, [checkPreferences]);
 
-  // Route change handler: if renter has NOT completed preferences, open on property related pages
-  useEffect(() => {
-    if (!user || user.role !== "TENANT") return;
-
-    if (hasCompleted === false) {
-      const isPropertyPage = PROPERTY_RELATED_ROUTES.some((route) =>
-        location.pathname.startsWith(route)
-      );
-      if (isPropertyPage) {
-        setIsOpen(true);
-      }
-    }
-  }, [location.pathname, hasCompleted, user]);
-
-  // Global listener for clicking on any Match Percentage badge
+  // Global listener for clicking on any Add Preference / Rental Preferences button
   useEffect(() => {
     const handleOpenEvent = () => {
       setIsOpen(true);
@@ -86,8 +46,12 @@ const RenterPreferencesModalManager: React.FC = () => {
       isOpen={isOpen}
       onClose={() => setIsOpen(false)}
       onSaved={() => {
-        setHasCompleted(true);
         setIsOpen(false);
+        queryClient.invalidateQueries({ queryKey: ["tenant-preferences"] });
+        queryClient.invalidateQueries({ queryKey: ["allProperty"] });
+        queryClient.invalidateQueries({ queryKey: ["property"] });
+        queryClient.invalidateQueries({ queryKey: ["wishlistProperty"] });
+        queryClient.invalidateQueries({ queryKey: ["postList"] });
       }}
     />
   );

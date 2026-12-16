@@ -8,7 +8,9 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  SlidersHorizontal,
 } from "lucide-react";
+import { openMatchingPreferencesModal } from "../modals/RenterPreferencesModalManager";
 import {
   Select,
   SelectContent,
@@ -360,10 +362,22 @@ const ExploreProperties = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* <!-- Property Listings --> */}
           <div className="lg:w-1/2">
-            <div className="flex items-center justify-between mb-6 bg-white p-2 rounded-lg">
-              <h2 className="text-md font-bold text-gray-900">
-                {pagination?.total_records ?? 0} properties
-              </h2>
+            <div className="flex items-center justify-between mb-6 bg-white p-2 rounded-lg gap-2 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-md font-bold text-gray-900">
+                  {pagination?.total_records ?? 0} properties
+                </h2>
+                {!isLandlord && (
+                  <button
+                    type="button"
+                    onClick={() => openMatchingPreferencesModal()}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    Rental Preferences
+                  </button>
+                )}
+              </div>
               <div className="flex items-center gap-1">
                 {searchsectionVisible ? (
                   <Select

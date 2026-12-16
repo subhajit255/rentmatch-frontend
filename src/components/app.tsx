@@ -68,6 +68,7 @@ import AccountVerification from "./propertyManager/AccountVerification";
 import Integrations from "./propertyManager/Integrations";
 import HowItWorks from "./ContentMangementSystem/screens/Landing/HowItWorks";
 import Advice from "./ContentMangementSystem/screens/Landing/Advice";
+import LegalPolicyPage from "./ContentMangementSystem/screens/Landing/LegalPolicyPage";
 const FeaturedProperty = React.lazy(() => import("./featuredProperty/featuredProperty"));
 import PropertyMatchDetails from "./Property/PropertyMatchDetails";
 
@@ -84,6 +85,12 @@ const App: React.FC = () => {
     // <ThemeProvider theme={theme}>
     // <Router>
     <Routes>
+      {/* Public & Authenticated Legal Pages */}
+      <Route element={<CMSLayout />}>
+        <Route path="/legal/privacy-policy" element={<LegalPolicyPage />} />
+        <Route path="/legal/terms-and-conditions" element={<LegalPolicyPage />} />
+      </Route>
+
       <Route element={<UnProtectedRoute />}>
         {/* Public Routes */}
         <Route element={<CMSLayout />}>

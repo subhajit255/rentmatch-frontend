@@ -368,6 +368,15 @@ const Dashboard = () => {
                 >
                   {button2Text}
                 </Link>
+                {isTenant && (
+                  <button
+                    type="button"
+                    onClick={() => openMatchingPreferencesModal()}
+                    className="bg-white/15 hover:bg-white/25 border border-white/40 text-white font-semibold text-sm md:text-base px-6 py-2.5 rounded-full transition-all duration-200 cursor-pointer"
+                  >
+                    Rental Preferences
+                  </button>
+                )}
               </div>
             </div>
 
