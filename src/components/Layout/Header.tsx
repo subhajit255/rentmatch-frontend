@@ -5,9 +5,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../ui/select';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { IMAGES } from '../../assets/index';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 // import { getAllProperty } from '../../actions/property';
-import { notificationList } from '../../actions/common';
+import {
+  markAllNotificationsAsRead,
+  notificationList,
+  updateNotificationStatus,
+} from '../../actions/common';
 
 interface HeaderProps {
   user: User;
@@ -56,14 +60,32 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
   //     !!propertySearch.search?.trim(),
   // });
 
+  const queryClient = useQueryClient();
+
   const { data: notificationData, isLoading: isNotificationLoading } = useQuery({
     queryKey: ['notification-list'],
-    queryFn: () => notificationList(),
-    staleTime: 5 * 60 * 1000,
+    queryFn: () => notificationList({ page: 1, limit: 20 }),
+    staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   });
-  // console.log(notificationList, "<---notificationList")
   const notifications: any[] = notificationData?.result?.data ?? [];
+  const unreadCount: number =
+    notificationData?.unread_count ??
+    notifications.filter((n: any) => n?.status === "UNREAD").length;
+
+  const { mutate: markSingleRead } = useMutation({
+    mutationFn: (id: string) => updateNotificationStatus(id, "READ"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification-list'] });
+    },
+  });
+
+  const { mutate: markAllRead, isPending: isMarkingAll } = useMutation({
+    mutationFn: () => markAllNotificationsAsRead(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification-list'] });
+    },
+  });
 
   const handleLogout = () => {
     logout();
@@ -222,8 +244,10 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
           <div className="relative p-1 text-gray-400 hover:text-gray-600 transition-colors">
             <Select
               onValueChange={(value) => {
-                console.log("Selected notification ID:", value);
-                // Add navigation or mark as read logic here
+                const target = notifications.find((n: any) => n._id === value);
+                if (target && target.status === "UNREAD") {
+                  markSingleRead(value);
+                }
               }}
             >
               <SelectTrigger
@@ -233,42 +257,83 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
                 <div className="relative p-1">
                   <Bell className="w-5 h-5" />
                   {/* Show red dot only if there are unread notifications */}
-                  {notifications.length > 0 && (
-                    <div className="absolute top-0.5 right-0.5 w-2 h-2 bg-red-500 rounded-full" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
                   )}
                 </div>
               </SelectTrigger>
 
               <SelectContent align="end" sideOffset={8} className="w-80">
-                <div className="px-2 py-2 font-semibold text-sm border-b mb-1">
-                  Notifications
+                <div className="px-3 py-2 font-semibold text-sm border-b mb-1 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span>Notifications</span>
+                    {unreadCount > 0 && (
+                      <span className="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+                        {unreadCount} unread
+                      </span>
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={isMarkingAll}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        markAllRead();
+                      }}
+                      className="text-xs font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50"
+                    >
+                      Mark all read
+                    </button>
+                  )}
                 </div>
 
                 {notifications.length > 0 ? (
                   <>
-                    {notifications.slice(0, 20).map((notif: any) => (
-                      <SelectItem
-                        key={notif._id}
-                        value={notif._id}
-                        className="cursor-pointer py-3"
-                      >
-                        <div className="flex flex-col gap-1 items-start">
-                          <span className="font-medium text-gray-900 line-clamp-1">
-                            {notif.title}
-                          </span>
-                          <span className="text-xs text-gray-500 line-clamp-2 text-left">
-                            {notif.message}
-                          </span>
-                          <span className="text-[10px] text-gray-400">
-                            {notif.created_at}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))
-                    }
+                    {notifications.slice(0, 20).map((notif: any) => {
+                      const isUnread = notif?.status === "UNREAD";
+                      return (
+                        <SelectItem
+                          key={notif._id}
+                          value={notif._id}
+                          className={`cursor-pointer py-2.5 ${
+                            isUnread ? "bg-blue-50/60" : ""
+                          }`}
+                        >
+                          <div className="flex items-start gap-2 w-full">
+                            <span
+                              className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                                isUnread ? "bg-blue-600" : "bg-transparent"
+                              }`}
+                            />
+                            <div className="flex flex-col gap-0.5 items-start min-w-0">
+                              <span
+                                className={`line-clamp-1 ${
+                                  isUnread
+                                    ? "font-semibold text-gray-900"
+                                    : "font-medium text-gray-700"
+                                }`}
+                              >
+                                {notif.title}
+                              </span>
+                              <span className="text-xs text-gray-500 line-clamp-2 text-left">
+                                {notif.message}
+                              </span>
+                              <span className="text-[10px] text-gray-400">
+                                {notif.createdAt
+                                  ? new Date(notif.createdAt).toLocaleString()
+                                  : notif.created_at}
+                              </span>
+                            </div>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
                     <div
                       className="p-3 text-center border-t cursor-pointer hover:bg-gray-50"
-                      onClick={() =>  navigate('/notification')}
+                      onClick={() => navigate('/notification')}
                     >
                       <span className="text-sm font-semibold text-blue-600">
                         View all notifications

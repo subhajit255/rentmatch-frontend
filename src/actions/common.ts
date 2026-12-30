@@ -85,8 +85,32 @@ export const updateMyprofile = async (payload: any) => {
   return res.data;
 };
 
-export const notificationList = async () => {
-  const res = await api.get('notification/send-notifaction-list');
+export const notificationList = async (params?: {
+  page?: number;
+  limit?: number;
+  status?: "ALL" | "READ" | "UNREAD";
+}) => {
+  const { page, limit, status } = params || {};
+  const url =
+    page && limit
+      ? `notification/send-notifaction-list/${page}/${limit}`
+      : `notification/send-notifaction-list`;
+  const res = await api.get(url, {
+    params: status && status !== "ALL" ? { status } : undefined,
+  });
+  return res.data;
+};
+
+export const markAllNotificationsAsRead = async () => {
+  const res = await api.patch(`notification/notifaction-mark-as-read`);
+  return res.data;
+};
+
+export const updateNotificationStatus = async (
+  id: string,
+  status: "READ" | "UNREAD"
+) => {
+  const res = await api.patch(`notification/update-status/${id}`, { status });
   return res.data;
 };
 
