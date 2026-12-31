@@ -114,6 +114,14 @@ export const updateNotificationStatus = async (
   return res.data;
 };
 
+export const registerFcmTokenApi = async (token: string) => {
+  const res = await api.post(`notification/register-token`, {
+    token,
+    platform: "web",
+  });
+  return res.data;
+};
+
 export const getRoleBySlug = async (slug:string) => {
   const res = await api.get(`role-permission/list/admin`);
   return res.data;

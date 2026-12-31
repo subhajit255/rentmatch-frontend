@@ -10,8 +10,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   markAllNotificationsAsRead,
   notificationList,
+  registerFcmTokenApi,
   updateNotificationStatus,
 } from '../../actions/common';
+import { getFcmToken, listenForegroundNotifications } from '../../utils/fcm';
+import { toast } from '../../custom-hooks/use-toast';
 
 interface HeaderProps {
   user: User;
@@ -61,6 +64,46 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
   // });
 
   const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    if (customUser?.role && customUser.role !== "GUEST") {
+      if (typeof Notification !== "undefined" && Notification.permission !== "granted") {
+        getFcmToken(0).then((token) => {
+          if (token) {
+            registerFcmTokenApi(token).catch((err) =>
+              console.warn("[FCM] Failed to sync token post-login:", err)
+            );
+          } else if (Notification.permission === "denied") {
+            toast({
+              title: "Notifications Disabled",
+              description:
+                "Please allow notifications in your browser's site settings (lock/tune icon in the address bar) to receive push alerts.",
+              variant: "error",
+            });
+          }
+        });
+      } else {
+        getFcmToken(0).then((token) => {
+          if (token) {
+            registerFcmTokenApi(token).catch((err) =>
+              console.warn("[FCM] Failed to sync token post-login:", err)
+            );
+          }
+        });
+      }
+    }
+
+    const unsubscribe = listenForegroundNotifications((payload) => {
+      const title = payload?.notification?.title || payload?.data?.title || "New Notification";
+      const description = payload?.notification?.body || payload?.data?.body || "";
+      toast({
+        title,
+        description,
+      });
+      queryClient.invalidateQueries({ queryKey: ['notification-list'] });
+    });
+    return unsubscribe;
+  }, [queryClient, customUser?.role]);
 
   const { data: notificationData, isLoading: isNotificationLoading } = useQuery({
     queryKey: ['notification-list'],
@@ -290,6 +333,31 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
                   )}
                 </div>
 
+                {typeof Notification !== "undefined" && Notification.permission === "default" && (
+                  <div className="px-3 py-2 bg-amber-50 border-b flex items-center justify-between gap-2">
+                    <span className="text-xs text-amber-800">Enable push alerts?</span>
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        const token = await getFcmToken(0);
+                        if (token) {
+                          await registerFcmTokenApi(token);
+                          toast({ title: "Push notifications enabled", variant: "success" });
+                        }
+                      }}
+                      className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                    >
+                      Allow
+                    </button>
+                  </div>
+                )}
+                {typeof Notification !== "undefined" && Notification.permission === "denied" && (
+                  <div className="px-3 py-2 bg-red-50 border-b text-[11px] text-red-700 leading-snug">
+                    Browser notifications are blocked. Allow them in your browser&apos;s site settings (lock/tune icon in the address bar) and reload.
+                  </div>
+                )}
+
                 {notifications.length > 0 ? (
                   <>
                     {notifications.slice(0, 20).map((notif: any) => {
@@ -341,9 +409,19 @@ export const Header: React.FC<HeaderProps> = ({ user, onMenuToggle, customUser }
                     </div>
                   </>
                 ) : (
-                  <div className="p-4 text-center text-sm text-gray-500">
-                    No new notifications
-                  </div>
+                  <>
+                    <div className="p-4 text-center text-sm text-gray-500">
+                      No new notifications
+                    </div>
+                    <div
+                      className="p-3 text-center border-t cursor-pointer hover:bg-gray-50"
+                      onClick={() => navigate('/notification')}
+                    >
+                      <span className="text-sm font-semibold text-blue-600">
+                        View all notifications
+                      </span>
+                    </div>
+                  </>
                 )}
               </SelectContent>
             </Select>

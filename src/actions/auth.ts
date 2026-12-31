@@ -1,15 +1,25 @@
 import api from ".";
 import { getOtpSchema, logInSchema, registrationSchema } from "../types/authTypes";
 import { MEMBER_LOGIN_URL, MEMBER_REGISTRATION_URL, VERIFICATION_URL } from "./constant";
+import { getFcmToken } from "../utils/fcm";
 
 export const registrationMember = async (payload: registrationSchema) => {
-    const res = await api.post(MEMBER_REGISTRATION_URL, payload);
+    const fcm_token = await getFcmToken();
+    const res = await api.post(MEMBER_REGISTRATION_URL, {
+        ...payload,
+        ...(fcm_token ? { fcm_token } : {}),
+    });
     return res.data;
 };
 
 
 export const loginMember = async (payload: logInSchema | { role: "GUEST", guset_token: "GTH007*67kdf%" }) => {
-    const res = await api.post(MEMBER_LOGIN_URL, payload);
+    const isGuest = (payload as any)?.role === "GUEST";
+    const fcm_token = isGuest ? null : await getFcmToken();
+    const res = await api.post(MEMBER_LOGIN_URL, {
+        ...payload,
+        ...(fcm_token ? { fcm_token } : {}),
+    });
     return res.data;
 };
 

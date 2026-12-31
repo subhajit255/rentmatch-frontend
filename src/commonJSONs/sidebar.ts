@@ -42,6 +42,13 @@ export const tanentSidebar = [
             to: '/saved-properties',
             children: null,
             id: 5
+        },
+        {
+            title: 'Notifications',
+            icon: 'Bell',
+            to: '/notification',
+            children: null,
+            id: 10
         }
     ],
     [
@@ -140,6 +147,13 @@ export const landLordSidebar = [
             to: '/saved-posts',
             children: null,
             id: 6
+        },
+        {
+            title: 'Notifications',
+            icon: 'Bell',
+            to: '/notification',
+            children: null,
+            id: 13
         }
     ],
     [
@@ -252,6 +266,13 @@ export const propertyManagerSidebar = [
             to: '/saved-posts',
             children: null,
             id: 6
+        },
+        {
+            title: 'Notifications',
+            icon: 'Bell',
+            to: '/notification',
+            children: null,
+            id: 15
         }
     ],
     [
