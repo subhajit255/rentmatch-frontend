@@ -1,5 +1,11 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getMessaging, getToken, isSupported, onMessage, MessagePayload } from "firebase/messaging";
+import {
+  getMessaging,
+  getToken,
+  isSupported,
+  onMessage,
+  MessagePayload,
+} from "firebase/messaging";
 
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -11,8 +17,14 @@ const firebaseConfig = {
 };
 
 const getFirebaseApp = () => {
-  if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) {
-    console.warn("[FCM] Missing Firebase env config. Restart the frontend dev server after updating .env.");
+  if (
+    !firebaseConfig.apiKey ||
+    !firebaseConfig.projectId ||
+    !firebaseConfig.appId
+  ) {
+    console.warn(
+      "[FCM] Missing Firebase env config. Restart the frontend dev server after updating .env.",
+    );
     return null;
   }
   return getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -20,18 +32,29 @@ const getFirebaseApp = () => {
 
 export const getFcmToken = async (timeoutMs = 5000): Promise<string | null> => {
   try {
-    if (typeof window === "undefined" || typeof Notification === "undefined" || !("serviceWorker" in navigator)) {
-      console.warn("[FCM] Browser does not support Notification or ServiceWorker.", {
-        origin: typeof window !== "undefined" ? window.location.origin : "",
-        isSecureContext: typeof window !== "undefined" ? window.isSecureContext : false,
-      });
+    if (
+      typeof window === "undefined" ||
+      typeof Notification === "undefined" ||
+      !("serviceWorker" in navigator)
+    ) {
+      console.warn(
+        "[FCM] Browser does not support Notification or ServiceWorker.",
+        {
+          origin: typeof window !== "undefined" ? window.location.origin : "",
+          isSecureContext:
+            typeof window !== "undefined" ? window.isSecureContext : false,
+        },
+      );
       return null;
     }
 
     if (!window.isSecureContext) {
-      console.warn("[FCM] Insecure context — Web Push requires HTTPS or http://localhost.", {
-        origin: window.location.origin,
-      });
+      console.warn(
+        "[FCM] Insecure context — Web Push requires HTTPS or http://localhost.",
+        {
+          origin: window.location.origin,
+        },
+      );
       return null;
     }
 
@@ -50,7 +73,9 @@ export const getFcmToken = async (timeoutMs = 5000): Promise<string | null> => {
 
       const supported = await isSupported();
       if (!supported) {
-        console.warn("[FCM] Firebase Messaging is not supported in this browser.");
+        console.warn(
+          "[FCM] Firebase Messaging is not supported in this browser.",
+        );
         return null;
       }
 
@@ -63,7 +88,9 @@ export const getFcmToken = async (timeoutMs = 5000): Promise<string | null> => {
         return null;
       }
 
-      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+      const registration = await navigator.serviceWorker.register(
+        "/firebase-messaging-sw.js",
+      );
       const messaging = getMessaging(app);
       const token = await getToken(messaging, {
         vapidKey,
@@ -79,7 +106,9 @@ export const getFcmToken = async (timeoutMs = 5000): Promise<string | null> => {
 
     return await Promise.race([
       tokenPromise,
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+      new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), timeoutMs),
+      ),
     ]);
   } catch (error) {
     console.warn("[FCM] Unable to retrieve FCM token:", error);
@@ -88,7 +117,7 @@ export const getFcmToken = async (timeoutMs = 5000): Promise<string | null> => {
 };
 
 export const listenForegroundNotifications = (
-  onReceive: (payload: MessagePayload) => void
+  onReceive: (payload: MessagePayload) => void,
 ): (() => void) => {
   let unsubscribe = () => {};
 
