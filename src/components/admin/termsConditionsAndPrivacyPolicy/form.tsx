@@ -63,15 +63,24 @@ const TermsConditionsAndPrivacyPolicyAdminForm = () => {
   // Determine type based on current path
   const getPolicyType = () => {
     const path = location.pathname;
-    if (path.includes("/privacy-policy/edit")) {
+    if (path.includes("/privacy-policy/edit") || path.includes("/privacy-policy/create")) {
       return "PRIVACY_POLICY";
     }
-    if (path.includes("/terms-and-conditions/edit")) {
+    if (path.includes("/terms-and-conditions/edit") || path.includes("/terms-and-conditions/create")) {
       return "TERMS_AND_CONDITIONS";
+    }
+    if (path.includes("/support/edit") || path.includes("/support/create")) {
+      return "SUPPORT";
     }
     return "PRIVACY_POLICY";
   };
   const policyType = getPolicyType();
+  const policyLabel =
+    policyType === "PRIVACY_POLICY"
+      ? "Privacy Policy"
+      : policyType === "TERMS_AND_CONDITIONS"
+        ? "Terms & Conditions"
+        : "Support";
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["privecy-n-terms", policyType],
@@ -194,10 +203,10 @@ const TermsConditionsAndPrivacyPolicyAdminForm = () => {
             onClick={redirectToList}
             className="text-xs font-medium text-[#2B52BA] hover:underline mb-1.5 inline-flex items-center gap-1 cursor-pointer"
           >
-            &larr; Back to {policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"}
+            &larr; Back to {policyLabel}
           </button>
           <h1 className="text-2xl font-bold text-slate-900">
-            Edit {policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"}
+            Edit {policyLabel}
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Update the title, target member role, and rich-text content below.
@@ -218,7 +227,7 @@ const TermsConditionsAndPrivacyPolicyAdminForm = () => {
                 value={privacyPolicyData?.title}
                 type="text"
                 className="h-11 rounded-xl border-slate-300 px-3.5 text-sm"
-                placeholder={`Enter ${policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions"} Title`}
+                placeholder={`Enter ${policyLabel} Title`}
               />
             </div>
             {errors?.title && <FormError message={errors?.title} />}

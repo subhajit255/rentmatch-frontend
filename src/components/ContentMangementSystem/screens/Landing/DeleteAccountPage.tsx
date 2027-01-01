@@ -81,15 +81,6 @@ const DeleteAccountPage: React.FC = () => {
           </div>
         ) : (
           <form onSubmit={handleRequestDelete} className="space-y-4">
-            <div className="rounded-2xl bg-amber-50 border border-amber-200/80 p-4 flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs sm:text-sm text-amber-900 leading-relaxed">
-                Enter the email address associated with your RentMatch account.
-                Once deleted, your account will be deactivated and you will no
-                longer be able to log in.
-              </p>
-            </div>
-
             <div className="space-y-1.5">
               <label
                 htmlFor="delete-account-email"

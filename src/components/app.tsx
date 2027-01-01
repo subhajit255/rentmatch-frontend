@@ -69,7 +69,6 @@ import Integrations from "./propertyManager/Integrations";
 import HowItWorks from "./ContentMangementSystem/screens/Landing/HowItWorks";
 import Advice from "./ContentMangementSystem/screens/Landing/Advice";
 import LegalPolicyPage from "./ContentMangementSystem/screens/Landing/LegalPolicyPage";
-import SupportPage from "./ContentMangementSystem/screens/Landing/SupportPage";
 import DeleteAccountPage from "./ContentMangementSystem/screens/Landing/DeleteAccountPage";
 import { useAuth } from "../context/AuthContext";
 const FeaturedProperty = React.lazy(() => import("./featuredProperty/featuredProperty"));
@@ -96,12 +95,13 @@ const App: React.FC = () => {
         <Route path="/legal/privacy-policy" element={<LegalPolicyPage />} />
         <Route path="/legal/terms-and-conditions" element={<LegalPolicyPage />} />
         <Route path="/terms-and-condition" element={<LegalPolicyPage />} />
-        <Route path="/support" element={<SupportPage />} />
+        <Route path="/legal/support" element={<LegalPolicyPage />} />
         <Route path="/delete-account" element={<DeleteAccountPage />} />
         {!isAdminUser && (
           <>
             <Route path="/privacy-policy" element={<LegalPolicyPage />} />
             <Route path="/terms-and-conditions" element={<LegalPolicyPage />} />
+            <Route path="/support" element={<LegalPolicyPage />} />
           </>
         )}
       </Route>
@@ -267,6 +267,22 @@ const App: React.FC = () => {
 
           <Route
             path="/terms-and-conditions/edit"
+            element={<TermsConditionsAndPrivacyPolicyAdminForm />}
+          />
+
+          {/* Support CMS */}
+          <Route
+            path="/support"
+            element={
+              <TermsConditionsAndPrivacyPolicyAdminIndexPage type="SUPPORT" />
+            }
+          />
+          <Route
+            path="/support/create"
+            element={<TermsConditionsAndPrivacyPolicyAdminForm />}
+          />
+          <Route
+            path="/support/edit"
             element={<TermsConditionsAndPrivacyPolicyAdminForm />}
           />
 

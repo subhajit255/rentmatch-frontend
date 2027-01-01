@@ -6,13 +6,11 @@ import { getTermsAndPrivacyApi } from "../../../../actions/cms/faq";
 const LegalPolicyPage: React.FC = () => {
   const { pathname } = useLocation();
 
-  const policyType = useMemo(
-    () =>
-      pathname.includes("terms-and-condition")
-        ? "TERMS_AND_CONDITIONS"
-        : "PRIVACY_POLICY",
-    [pathname],
-  );
+  const policyType = useMemo(() => {
+    if (pathname.includes("terms-and-condition")) return "TERMS_AND_CONDITIONS";
+    if (pathname.includes("support")) return "SUPPORT";
+    return "PRIVACY_POLICY";
+  }, [pathname]);
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ["public-legal", policyType],
@@ -29,7 +27,11 @@ const LegalPolicyPage: React.FC = () => {
 
   const title =
     doc?.title ||
-    (policyType === "PRIVACY_POLICY" ? "Privacy Policy" : "Terms & Conditions");
+    (policyType === "PRIVACY_POLICY"
+      ? "Privacy Policy"
+      : policyType === "SUPPORT"
+        ? "Support"
+        : "Terms & Conditions");
   const htmlContent = doc?.content || "";
   const showSkeleton = isLoading || isFetching || !htmlContent;
 

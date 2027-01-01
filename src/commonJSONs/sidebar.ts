@@ -423,7 +423,7 @@ export const adminSidebar = [
                 {
                     title: 'Support',
                     icon: 'Headphones',
-                    to: '/feedback-and-support',
+                    to: '/support',
                     children: null,
                     id: 29
                 },
