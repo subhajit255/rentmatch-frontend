@@ -8,7 +8,7 @@ const LegalPolicyPage: React.FC = () => {
 
   const policyType = useMemo(
     () =>
-      pathname.includes("terms-and-conditions")
+      pathname.includes("terms-and-condition")
         ? "TERMS_AND_CONDITIONS"
         : "PRIVACY_POLICY",
     [pathname],

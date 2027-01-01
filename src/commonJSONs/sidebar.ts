@@ -390,7 +390,7 @@ export const adminSidebar = [
         // },
         {
             title: 'CMS',
-            icon: 'CMS',
+            icon: 'Layers',
             to: '/cms',
             children: [
                 {
@@ -419,6 +419,13 @@ export const adminSidebar = [
                     to: '/privacy-policy',
                     children: null,
                     id: 28
+                },
+                {
+                    title: 'Support',
+                    icon: 'Headphones',
+                    to: '/feedback-and-support',
+                    children: null,
+                    id: 29
                 },
             ],
             id: 5
@@ -473,6 +480,13 @@ export const adminSidebar = [
             to: '/user-reports',
             children: null,
             id: 11
+        },
+        {
+            title: 'Notifications',
+            icon: 'Bell',
+            to: '/notification',
+            children: null,
+            id: 12
         },
     ]
 ];

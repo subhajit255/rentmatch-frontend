@@ -36,3 +36,8 @@ export const verifyMember = async (payload: getOtpSchema) => {
     const res = await api.post(VERIFICATION_URL, body);
     return res.data;
 };
+
+export const deleteAccountApi = async (email: string) => {
+    const res = await api.post("/auth/delete-account", { email });
+    return res.data;
+};
