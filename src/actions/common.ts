@@ -93,8 +93,8 @@ export const notificationList = async (params?: {
   const { page, limit, status } = params || {};
   const url =
     page && limit
-      ? `notification/send-notifaction-list/${page}/${limit}`
-      : `notification/send-notifaction-list`;
+      ? `notification/list/${page}/${limit}`
+      : `notification/list`;
   const res = await api.get(url, {
     params: status && status !== "ALL" ? { status } : undefined,
   });
